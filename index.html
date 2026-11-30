@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sheet Video Downloader</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  --bg:#f3f5f4; --surface:#ffffff; --line:#d8dfdc; --fg:#17201d; --muted:#5d6b66;
+  --accent:#0f7a55; --accent-ink:#ffffff; --accent-soft:#e2f2eb;
+  --warn:#9a5b00; --warn-soft:#fbf0dc; --bad:#b3261e; --bad-soft:#fbe5e3; --done:#3b6fb6; --done-soft:#e4ecf8;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#111715; --surface:#19211e; --line:#2c3833; --fg:#e6ece9; --muted:#97a6a0;
+  --accent:#3ccf95; --accent-ink:#06261a; --accent-soft:#16352a;
+  --warn:#f0b45a; --warn-soft:#3a2a12; --bad:#ff8a80; --bad-soft:#3d1a18; --done:#8fb4ee; --done-soft:#1c2a40;
+  color-scheme:dark}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.5}
+.wrap{max-width:780px;margin:0 auto;padding:28px 16px 120px;display:flex;flex-direction:column;gap:18px}
+h1{margin:0;font-size:1.6rem;font-weight:700;letter-spacing:-.01em}
+header p{margin:6px 0 0;color:var(--muted);max-width:62ch}
+.step{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.step h2{margin:0;font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
+.step h2 b{font-family:var(--f-mono);color:var(--accent);font-weight:500;margin-right:6px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button{background:transparent;border:1px solid var(--line);color:var(--fg);font-weight:500}
+.tabs button[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:600}
+label{font-size:.85rem;font-weight:600}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0;flex:1 1 220px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+input,select{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;width:100%;min-width:0}
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.hint{font-size:.8rem;color:var(--muted)}
+code{font-family:var(--f-mono);font-size:.78rem}
+button,.btn{font:inherit;font-weight:600;border-radius:8px;padding:10px 16px;border:1px solid transparent;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+.primary{background:var(--accent);color:var(--accent-ink)}
+.primary:hover{filter:brightness(1.07)}
+.ghost{background:transparent;color:var(--fg);border-color:var(--line)}
+.ghost:hover{border-color:var(--accent)}
+button:disabled{opacity:.5;cursor:not-allowed}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:22px;text-align:center;color:var(--muted);cursor:pointer}
+.drop.over{border-color:var(--accent);background:var(--accent-soft);color:var(--fg)}
+.drop b{color:var(--fg)}
+.msg{border-radius:8px;padding:10px 12px;font-size:.88rem}
+.msg.err{background:var(--bad-soft);color:var(--bad)}
+.msg.info{background:var(--accent-soft);color:var(--fg)}
+.msg.warn{background:var(--warn-soft);color:var(--warn)}
+.summary{display:flex;gap:8px;flex-wrap:wrap}
+.chip{font-size:.78rem;font-weight:600;border-radius:999px;padding:3px 10px;background:var(--bg);border:1px solid var(--line);color:var(--muted)}
+.list{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.item{display:grid;grid-template-columns:22px 64px 1fr auto;gap:12px;align-items:center;padding:10px 12px;border-top:1px solid var(--line);background:var(--surface)}
+.item:first-child{border-top:0}
+.rn{font-family:var(--f-mono);font-size:.8rem;color:var(--muted)}
+.main{min-width:0;display:flex;flex-direction:column;gap:2px}
+.name{font-weight:500;overflow-wrap:anywhere}
+.sub{font-size:.78rem;color:var(--muted);overflow-wrap:anywhere;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tag{font-size:.7rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;border-radius:4px;padding:1px 6px}
+.t-drive{background:var(--accent-soft);color:var(--accent)}
+.t-direct{background:var(--done-soft);color:var(--done)}
+.t-platform{background:var(--warn-soft);color:var(--warn)}
+.t-skip{background:var(--bad-soft);color:var(--bad)}
+.item.done{background:var(--bg)} .item.done .name{color:var(--muted)}
+.act{display:flex;gap:6px;align-items:center}
+.act .btn{padding:7px 12px;font-size:.85rem}
+.ok{color:var(--done);font-weight:600;font-size:.85rem}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);padding:12px 16px}
+.bar .in{max-width:780px;margin:0 auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.bar .lbl{flex:1;min-width:180px;font-size:.88rem}
+details{font-size:.88rem;color:var(--muted)}
+details summary{cursor:pointer;font-weight:600;color:var(--fg)}
+details ul{margin:8px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
+.item input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--accent)}
+.blockhead{padding:6px 12px;font-size:.75rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:var(--bg);border-top:1px solid var(--line)}
+.blockhead:first-child{border-top:0}
+.selbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:.85rem}
+.selbar button{padding:5px 10px;font-size:.8rem}
+@media (max-width:520px){.item{grid-template-columns:22px 44px 1fr}.act{grid-column:1/-1;justify-content:flex-end}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Sheet Video Downloader</h1>
+    <p>Load a Google Sheet, pick the tab and rows, and download every video linked in those rows to your Downloads folder.</p>
+  </header>
+
+  <section class="step">
+    <h2><b>1</b>Load the sheet</h2>
+    <div class="tabs" role="group" aria-label="How to load">
+      <button id="modeLink" aria-pressed="true">Sheet link</button>
+      <button id="modeFile" aria-pressed="false">Upload sheet file</button>
+    </div>
+
+    <div id="paneLink" style="display:flex;flex-direction:column;gap:12px">
+      <div class="field">
+        <label for="sheetUrl">Google Sheet link (open the tab you want, then copy the link)</label>
+        <input id="sheetUrl" type="url" placeholder="https://docs.google.com/spreadsheets/d/…/edit#gid=0" autocomplete="off">
+      </div>
+      <span class="hint">The sheet must be shared as <b>Anyone with the link can view</b>. The tab is taken from the <code>#gid=</code> part of the link. For a private sheet, use <b>Upload sheet file</b>.</span>
+    </div>
+
+    <div id="paneFile" hidden style="display:flex;flex-direction:column;gap:12px">
+      <label class="drop" id="drop" for="fileIn">
+        <b>Drop your sheet here</b> or click to choose<br>
+        <span class="hint">In Google Sheets: File → Download → Microsoft Excel (.xlsx). CSV works too.</span>
+      </label>
+      <input id="fileIn" type="file" accept=".xlsx,.xls,.csv,.ods" hidden>
+      <div class="field" id="tabField" hidden>
+        <label for="tab">Tab</label>
+        <select id="tab"></select>
+      </div>
+    </div>
+    <div id="msg1" hidden></div>
+  </section>
+
+  <section class="step">
+    <h2><b>2</b>Choose rows</h2>
+    <div class="row">
+      <div class="field" style="flex:0 1 120px">
+        <label for="fromRow">From row</label>
+        <input id="fromRow" type="number" min="1" inputmode="numeric" placeholder="2">
+      </div>
+      <div class="field" style="flex:0 1 120px">
+        <label for="toRow">To row</label>
+        <input id="toRow" type="number" min="1" inputmode="numeric" placeholder="last">
+      </div>
+      <div class="field">
+        <label for="rows">Or exact rows (optional)</label>
+        <input id="rows" type="text" placeholder="e.g. 5-12, 15, 20" autocomplete="off">
+      </div>
+    </div>
+    <div class="row">
+      <div class="field">
+        <label for="match">Only rows that contain (optional)</label>
+        <input id="match" type="text" placeholder="e.g. Vishnu" autocomplete="off">
+      </div>
+      <div class="field" style="flex:0 1 170px">
+        <label for="matchCol">In column</label>
+        <select id="matchCol"><option value="">Any column</option></select>
+      </div>
+    </div>
+    <span class="hint">Pick a block with <b>From</b> and <b>To</b>, or type exact rows like <code>3-5, 18</code> (exact rows win). Add a word such as your name to keep only rows where it appears; case doesn't matter. With a sheet link, enter a To row; with an uploaded file, leaving To blank means the last row.</span>
+    <div class="row"><button id="findBtn" class="primary">Find videos</button></div>
+    <div id="msg2" hidden></div>
+  </section>
+
+  <section class="step">
+    <h2><b>3</b>Download</h2>
+    <div id="results"><p class="hint">Links from the chosen rows will appear here.</p></div>
+    <details>
+      <summary>How downloads work</summary>
+      <ul>
+        <li><b>Download selected</b> starts the ticked files one after another, about 4 seconds apart. The first time, Chrome asks to <i>download multiple files</i>. Click Allow. If you miss it, click the blocked-download icon at the right end of the address bar and choose Allow.</li>
+        <li>Some didn't arrive? Untick the files you already have (<b>Untick started</b> helps), tick the missing ones, and click <b>Download selected</b> again.</li>
+        <li>In Chrome Settings → Downloads, turn off <i>Ask where to save each file</i>, or Chrome opens a save box for every file.</li>
+        <li><b>Google Drive</b> files download with your Google login, so you need access to each file. Long videos download at your internet speed.</li>
+        <li><b>Direct links</b> (.mp4, .mov, Dropbox, CDN) download or open in a tab. If one plays instead, right-click and choose <i>Save video as</i>.</li>
+        <li><b>YouTube and Vimeo</b> block browser downloads, so those rows only get an <i>Open</i> button.</li>
+        <li>If a file doesn't start, use its own <b>Download</b> button in the list.</li>
+      </ul>
+    </details>
+  </section>
+</div>
+
+<div class="bar" id="bar" hidden>
+  <div class="in">
+    <span class="lbl" id="barLbl"></span>
+    <button id="copyBtn" class="ghost">Copy all links</button>
+    <button id="allBtn" class="primary">Download selected</button>
+  </div>
+</div>
+<div id="frames" hidden></div>
+
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  let mode = "link", wb = null, items = [];
+  const store = { get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}} };
+  $("sheetUrl").value = store.get("svd.url") || "";
+  $("rows").value = store.get("svd.rows") || "";
+
+  function show(el,kind,text){ el.hidden=false; el.className="msg "+kind; el.textContent=text; }
+  function hide(el){ el.hidden=true; }
+
+  // ----- mode switch -----
+  function setMode(m){
+    mode = m;
+    $("modeLink").setAttribute("aria-pressed", m==="link");
+    $("modeFile").setAttribute("aria-pressed", m==="file");
+    $("paneLink").hidden = m!=="link"; $("paneFile").hidden = m!=="file";
+    if (typeof fillCols === "function") fillCols();
+    hide($("msg1"));
+  }
+  $("modeLink").onclick = () => setMode("link");
+  $("modeFile").onclick = () => setMode("file");
+
+  // ----- file upload -----
+  const drop = $("drop");
+  ["dragenter","dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+  ["dragleave","drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
+  drop.addEventListener("drop", e => { const f = e.dataTransfer.files[0]; if (f) readFile(f); });
+  $("fileIn").addEventListener("change", e => { const f = e.target.files[0]; if (f) readFile(f); });
+
+  function readFile(f){
+    const m1 = $("msg1"); hide(m1);
+    if (typeof XLSX === "undefined"){ show(m1,"err","The sheet reader couldn't load. Check your internet connection and reload the page."); return; }
+    const r = new FileReader();
+    r.onload = () => {
+      try{
+        wb = XLSX.read(new Uint8Array(r.result), { type:"array", cellFormula:true });
+        const sel = $("tab"); sel.innerHTML = "";
+        wb.SheetNames.forEach(n => { const o=document.createElement("option"); o.value=o.textContent=n; sel.appendChild(o); });
+        fillCols();
+        $("tabField").hidden = false;
+        show(m1,"info","Loaded “"+f.name+"” with "+wb.SheetNames.length+" tab"+(wb.SheetNames.length===1?"":"s")+". Pick the tab below.");
+      }catch(e){ show(m1,"err","Couldn't read that file. Download it from Google Sheets as .xlsx and try again."); }
+    };
+    r.readAsArrayBuffer(f);
+  }
+
+  // ----- column list for the "In column" filter -----
+  function colName(i){ let s=""; i++; while(i>0){ const m=(i-1)%26; s=String.fromCharCode(65+m)+s; i=Math.floor((i-1)/26); } return s; }
+  function fillCols(){
+    const sel=$("matchCol"), keep=sel.value; sel.innerHTML='<option value="">Any column</option>';
+    let n=26, heads={};
+    if (mode==="file" && wb){
+      const ws=wb.Sheets[$("tab").value];
+      if (ws && ws["!ref"]){ const rg=XLSX.utils.decode_range(ws["!ref"]); n=Math.min(rg.e.c+1,52); for(let c=0;c<n;c++){ const h=ws[colName(c)+"1"]; if(h&&h.v!=null&&String(h.v).trim()) heads[c]=String(h.w??h.v).trim().slice(0,24); } }
+    }
+    for(let c=0;c<n;c++){ const o=document.createElement("option"); o.value=colName(c); o.textContent=colName(c)+(heads[c]?" · "+heads[c]:""); sel.appendChild(o); }
+    if([...sel.options].some(o=>o.value===keep)) sel.value=keep;
+  }
+  fillCols();
+  $("tab").addEventListener("change", fillCols);
+
+  // ----- helpers -----
+  function parseRows(text){
+    const t = String(text).trim(); if (!t) return null;
+    const out = new Set();
+    for (const part of t.split(/[,\s]+/).filter(Boolean)){
+      const m = part.match(/^(\d+)(?:(?:-|–|to)(\d+))?$/i); if (!m) return null;
+      let a=+m[1], b=m[2]?+m[2]:a; if (a>b) [a,b]=[b,a]; if (b-a>5000) return null;
+      for (let r=a;r<=b;r++) out.add(r);
+    }
+    return [...out].sort((x,y)=>x-y);
+  }
+  function toRanges(rows){
+    const out=[]; let s=rows[0], p=rows[0];
+    for (let i=1;i<=rows.length;i++){ const r=rows[i]; if (r===p+1){p=r;continue;} out.push([s,p]); s=p=r; }
+    return out;
+  }
+  const URL_RE = /https?:\/\/[^\s"'<>\)\]]+/gi;
+  function urlsInText(t){ return (String(t||"").match(URL_RE)||[]).map(u=>u.replace(/[.,;]+$/,"")); }
+
+  function classify(url){
+    let u; try{ u=new URL(url) }catch(e){ return {kind:"skip",why:"Not a valid link"}; }
+    const h = u.hostname.replace(/^www\./,"");
+    if (h==="drive.google.com"||h==="drive.usercontent.google.com"||h==="docs.google.com"){
+      if (/\/folders\//.test(u.pathname)) return {kind:"skip",why:"Drive folder link, not a file"};
+      const m = u.pathname.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+      const id = m ? m[1] : u.searchParams.get("id");
+      if (id && h!=="docs.google.com") return {kind:"drive",id,href:"https://drive.usercontent.google.com/download?id="+encodeURIComponent(id)+"&export=download&confirm=t"};
+      if (m) return {kind:"drive",id,href:"https://drive.usercontent.google.com/download?id="+encodeURIComponent(id)+"&export=download&confirm=t"};
+      return {kind:"skip",why:"Google Doc/Sheet/Slides, not a video"};
+    }
+    if (/(^|\.)youtube\.com$|^youtu\.be$/.test(h)) return {kind:"platform",label:"YouTube",href:url};
+    if (/(^|\.)vimeo\.com$/.test(h)) return {kind:"platform",label:"Vimeo",href:url};
+    if (/(^|\.)(instagram|facebook|tiktok|x|twitter|linkedin)\.com$|^fb\.watch$/.test(h)) return {kind:"platform",label:h.split(".")[0],href:url};
+    if (/(^|\.)dropbox\.com$/.test(h)){ u.searchParams.set("dl","1"); return {kind:"direct",href:u.toString()}; }
+    return {kind:"direct",href:url};
+  }
+  function shortUrl(url){ try{ const u=new URL(url); const s=u.hostname.replace(/^www\./,"")+u.pathname; return s.length>70?s.slice(0,67)+"…":s; }catch(e){ return url; } }
+
+  function addRow(rowLabel, cellsUrls, label, cols, rowNum){
+    const needle=$("match").value.trim().toLowerCase(), mcol=$("matchCol").value;
+    if (needle){
+      const hay = mcol ? ((cols||{})[mcol]||"") : Object.values(cols||{}).join(" \u0001 ");
+      if (hay.toLowerCase().indexOf(needle)===-1) return;
+    }
+    const seen = new Set();
+    for (const u of cellsUrls){ if (seen.has(u)) continue; seen.add(u); items.push({row:rowLabel,rowNum:rowNum,url:u,title:label,...classify(u),done:false,sel:true}); }
+  }
+
+  // ----- row blocks -----
+  let blocks = [];
+  function toBlocks(rows){ const r=[...new Set(rows)].filter(n=>n!=null).sort((a,b)=>a-b), out=[]; for(const n of r){ const l=out[out.length-1]; if(l && n===l[1]+1) l[1]=n; else out.push([n,n]); } return out; }
+  function blockText(b){ return b[0]===b[1] ? String(b[0]) : b[0]+"–"+b[1]; }
+  function blockWord(b){ return b[0]===b[1] ? "Row " : "Rows "; }
+
+  // ----- link mode: Google Sheets JSONP -----
+  function sheetParts(url){
+    const m = String(url).match(/\/spreadsheets\/d\/([a-zA-Z0-9_-]{20,})/); if (!m) return null;
+    const g = String(url).match(/[#&?]gid=(\d+)/);
+    return { id:m[1], gid: g ? g[1] : "0" };
+  }
+  let cbN = 0;
+  function gviz(id, gid, a, b){
+    return new Promise((resolve,reject) => {
+      const name = "__svd" + (++cbN);
+      const s = document.createElement("script");
+      const t = setTimeout(() => { cleanup(); reject(new Error("timeout")); }, 20000);
+      function cleanup(){ clearTimeout(t); delete window[name]; s.remove(); }
+      window[name] = data => { cleanup(); resolve(data); };
+      s.onerror = () => { cleanup(); reject(new Error("blocked")); };
+      s.src = "https://docs.google.com/spreadsheets/d/"+id+"/gviz/tq?tqx=responseHandler:"+name+"&gid="+gid+"&range="+a+":"+b+"&headers=0";
+      document.head.appendChild(s);
+    });
+  }
+
+  async function findFromLink(rows){
+    const p = sheetParts($("sheetUrl").value);
+    if (!p) throw {user:"That doesn't look like a Google Sheet link. Copy it from the address bar; it contains /spreadsheets/d/."};
+    store.set("svd.url", $("sheetUrl").value.trim());
+    let note = "";
+    const ranges = toRanges(rows);
+    const results = await Promise.all(ranges.map(([a,b]) => gviz(p.id,p.gid,a,b).then(d=>({a,b,d}))));
+    for (const {a,b,d} of results){
+      if (!d || d.status !== "ok"){ throw {user:"Google Sheets refused the request. Make sure the sheet is shared as “Anyone with the link can view”, or use Upload sheet file."}; }
+      const trs = (d.table && d.table.rows) || [];
+      const exact = trs.length === b-a+1;
+      if (!exact && trs.length) note = "Some rows were blank, so row numbers for rows "+a+"–"+b+" may be approximate.";
+      trs.forEach((tr, i) => {
+        const urls = []; let label = ""; const cols = {};
+        (tr.c||[]).forEach((c, ci) => { cols[colName(ci)] = c ? String(c.f ?? c.v ?? "") : ""; if (!c) return; const txt = [c.v, c.f].filter(x=>x!=null).join(" "); const u = urlsInText(txt); if (u.length) urls.push(...u); else if (!label && c.v!=null && String(c.v).trim()) label = String(c.f ?? c.v).trim().slice(0,80); });
+        addRow(exact ? "R"+(a+i) : "R"+a+"–"+b, urls, label, cols, exact ? a+i : null);
+      });
+    }
+    return note;
+  }
+
+  // ----- file mode -----
+  function findFromFile(rows){
+    if (!wb) throw {user:"Upload the sheet file first."};
+    const ws = wb.Sheets[$("tab").value];
+    if (!ws || !ws["!ref"]) throw {user:"That tab is empty."};
+    const range = XLSX.utils.decode_range(ws["!ref"]);
+    for (const r of rows){
+      if (r-1 > range.e.r) continue;
+      const urls=[]; let label=""; const cols={};
+      for (let c=range.s.c;c<=range.e.c;c++){
+        const cell = ws[XLSX.utils.encode_cell({r:r-1,c})];
+        cols[XLSX.utils.encode_col(c)] = cell ? String(cell.w ?? cell.v ?? "") : "";
+        if (!cell) continue;
+        const found=[];
+        if (cell.l && cell.l.Target && /^https?:/i.test(cell.l.Target)) found.push(cell.l.Target);
+        if (cell.f){ const m=String(cell.f).match(/HYPERLINK\(\s*"([^"]+)"/i); if (m) found.push(m[1]); }
+        found.push(...urlsInText(cell.w ?? cell.v));
+        if (found.length) urls.push(...found); else if (!label && cell.v!=null && String(cell.v).trim()) label=String(cell.w ?? cell.v).trim().slice(0,80);
+      }
+      addRow("R"+r, urls, label, cols, r);
+    }
+    return "";
+  }
+
+  $("findBtn").addEventListener("click", async () => {
+    const m2=$("msg2"); hide(m2);
+    let rows;
+    if ($("rows").value.trim()){
+      rows = parseRows($("rows").value);
+      if (!rows || !rows.length){ show(m2,"err","Exact rows should look like 5-12 or 7, 9, 11."); return; }
+    } else {
+      const f=parseInt($("fromRow").value,10), t=parseInt($("toRow").value,10), hasMatch=!!$("match").value.trim();
+      let last = NaN;
+      if (mode==="file" && wb){ const ws=wb.Sheets[$("tab").value]; if (ws && ws["!ref"]) last = XLSX.utils.decode_range(ws["!ref"]).e.r+1; }
+      const a = isNaN(f) ? (hasMatch ? 1 : NaN) : f;
+      const b = isNaN(t) ? last : t;
+      if (isNaN(a)){ show(m2,"err","Enter a From row, exact rows, or a word to match."); return; }
+      if (isNaN(b)){ show(m2,"err","With a sheet link, enter a To row too (for example the last row number in the sheet)."); return; }
+      if (a<1 || b<a){ show(m2,"err","From row must be 1 or more, and To row can't be before From row."); return; }
+      if (b-a>5000){ show(m2,"err","That's more than 5000 rows. Pick a smaller block."); return; }
+      rows=[]; for(let r=a;r<=b;r++) rows.push(r);
+    }
+    store.set("svd.rows", $("rows").value.trim());
+    items = [];
+    const btn=$("findBtn"); btn.disabled=true; btn.textContent="Reading sheet…";
+    try{
+      const note = mode==="link" ? await findFromLink(rows) : findFromFile(rows);
+      const mt=$("match").value.trim();
+      if (!items.length) show(m2,"warn", mt ? "No rows with links contain “"+mt+"” in that range." : "No links found in those rows. Check the row numbers and the tab.");
+      blocks = toBlocks(items.map(i=>i.rowNum));
+      if (items.length && !note && (mt || blocks.length>1)){
+        const n = new Set(items.map(i=>i.row)).size;
+        m2.hidden=false; m2.className="msg info"; m2.textContent="";
+        const b=document.createElement("b");
+        b.textContent=(mt ? "Found "+n+" rows containing “"+mt+"”" : n+" rows with links")+" in "+blocks.length+" block"+(blocks.length===1?"":"s")+": ";
+        m2.append(b, document.createTextNode(blocks.map(blockText).join(" · ")));
+        const cp=document.createElement("button"); cp.className="ghost"; cp.style.cssText="margin-left:8px;padding:3px 10px;font-size:.78rem"; cp.textContent="Copy as exact rows";
+        cp.onclick=async()=>{ const t=blocks.map(x=>x[0]===x[1]?x[0]:x[0]+"-"+x[1]).join(", "); try{ await navigator.clipboard.writeText(t); cp.textContent="Copied"; }catch(e){ $("rows").value=t; cp.textContent="Put in Exact rows"; } };
+        m2.append(cp);
+      }
+      else if (note) show(m2,"warn",note);
+      render();
+    }catch(e){
+      show(m2,"err", e && e.user ? e.user : "Couldn't read the sheet. Make sure it's shared as “Anyone with the link can view”, or use Upload sheet file.");
+      render();
+    }finally{ btn.disabled=false; btn.textContent="Find videos"; }
+  });
+
+  // ----- render + download -----
+  const dlable = () => items.filter(i => i.kind==="drive" || i.kind==="direct");
+
+  function render(){
+    const box=$("results"); box.innerHTML="";
+    if (!items.length){ box.innerHTML='<p class="hint">Links from the chosen rows will appear here.</p>'; $("bar").hidden=true; return; }
+    const dl=dlable();
+    const sum=document.createElement("div"); sum.className="summary";
+    [dl.length+" downloadable", dl.filter(i=>i.done).length+" started", items.filter(i=>i.kind==="platform").length+" platform links", items.filter(i=>i.kind==="skip").length+" skipped"]
+      .forEach(t=>{const s=document.createElement("span");s.className="chip";s.textContent=t;sum.appendChild(s);});
+    const selbar=document.createElement("div"); selbar.className="selbar";
+    const selN=dl.filter(i=>i.sel).length;
+    const st=document.createElement("span"); st.textContent=selN+" of "+dl.length+" selected";
+    const mk=(t,fn)=>{const b=document.createElement("button");b.className="ghost";b.textContent=t;b.onclick=()=>{fn();render();};return b;};
+    selbar.append(st, mk("Select all",()=>dl.forEach(i=>i.sel=true)), mk("Select none",()=>dl.forEach(i=>i.sel=false)), mk("Untick started",()=>dl.forEach(i=>{if(i.done)i.sel=false;})));
+    let blockbar=null;
+    if (blocks.length>1){
+      blockbar=document.createElement("div"); blockbar.className="selbar";
+      const bl=document.createElement("span"); bl.textContent="Blocks:"; blockbar.appendChild(bl);
+      blocks.forEach(b=>{
+        const inB=dl.filter(i=>i.rowNum>=b[0]&&i.rowNum<=b[1]); if(!inB.length) return;
+        const on=inB.filter(i=>i.sel).length;
+        const btn=document.createElement("button"); btn.className=on===inB.length?"primary":"ghost";
+        btn.textContent=blockWord(b)+blockText(b)+" ("+on+"/"+inB.length+")";
+        btn.onclick=()=>{ const v=on!==inB.length; inB.forEach(i=>i.sel=v); render(); };
+        blockbar.appendChild(btn);
+      });
+      const h=document.createElement("span"); h.className="hint"; h.textContent="Click a block to tick or untick it."; blockbar.appendChild(h);
+    }
+    const list=document.createElement("div"); list.className="list";
+    let curBlock=null;
+    for (const it of items){
+      if (blocks.length>1 && it.rowNum!=null){
+        const b=blocks.find(b=>it.rowNum>=b[0]&&it.rowNum<=b[1]);
+        if (b && b!==curBlock){ curBlock=b; const c=items.filter(i=>i.rowNum>=b[0]&&i.rowNum<=b[1]).length; const hd=document.createElement("div"); hd.className="blockhead"; hd.textContent=blockWord(b)+blockText(b)+" · "+c+" link"+(c===1?"":"s"); list.appendChild(hd); }
+      }
+      const row=document.createElement("div"); row.className="item"+(it.done?" done":"");
+      const cbWrap=document.createElement("span");
+      if (it.kind==="drive"||it.kind==="direct"){ const cb=document.createElement("input"); cb.type="checkbox"; cb.checked=!!it.sel; cb.setAttribute("aria-label","Select row "+it.row); cb.onchange=()=>{it.sel=cb.checked;render();}; cbWrap.appendChild(cb); }
+      const rn=document.createElement("span"); rn.className="rn"; rn.textContent=it.row;
+      const main=document.createElement("div"); main.className="main";
+      const name=document.createElement("span"); name.className="name"; name.textContent=it.title || shortUrl(it.url);
+      const sub=document.createElement("span"); sub.className="sub";
+      const tag=document.createElement("span"); tag.className="tag t-"+it.kind;
+      tag.textContent = it.kind==="drive"?"Drive":it.kind==="direct"?"Direct link":it.kind==="platform"?it.label:"Skipped";
+      const info=document.createElement("span");
+      info.textContent = it.kind==="skip" ? it.why : it.kind==="platform" ? "Can't download from the browser" : shortUrl(it.url);
+      sub.append(tag,info); main.append(name,sub);
+      const act=document.createElement("div"); act.className="act";
+      if (it.done){ const ok=document.createElement("span"); ok.className="ok"; ok.textContent="Started"; act.appendChild(ok); }
+      if (it.kind==="drive"||it.kind==="direct"){
+        const a=document.createElement("a"); a.className="btn ghost"; a.href=it.href; a.target="_blank"; a.rel="noopener";
+        a.textContent=it.done?"Again":"Download"; a.onclick=()=>{ it.done=true; setTimeout(render,50); };
+        act.appendChild(a);
+      } else if (it.kind==="platform"){
+        const a=document.createElement("a"); a.className="btn ghost"; a.href=it.href; a.target="_blank"; a.rel="noopener"; a.textContent="Open"; act.appendChild(a);
+      }
+      row.append(cbWrap,rn,main,act); list.appendChild(row);
+    }
+    const wrap=document.createElement("div"); wrap.style.cssText="display:flex;flex-direction:column;gap:10px";
+    wrap.append(sum,selbar); if (blockbar) wrap.append(blockbar); wrap.append(list); box.appendChild(wrap);
+    $("bar").hidden = !dl.length;
+    const selCount = dl.filter(i=>i.sel).length;
+    if (!running){
+      $("barLbl").textContent = dl.filter(i=>i.done).length+" of "+dl.length+" started · "+selCount+" selected";
+      $("allBtn").textContent = "Download selected ("+selCount+")";
+    }
+    $("allBtn").disabled = running || !selCount;
+  }
+
+  let running = false;
+  $("allBtn").addEventListener("click", async () => {
+    const queue = dlable().filter(i=>i.sel); if (!queue.length) return;
+    running = true; render();
+    const frames=$("frames");
+    for (let n=0;n<queue.length;n++){
+      const it=queue[n];
+      $("allBtn").textContent = "Starting "+(n+1)+" of "+queue.length+"…";
+      $("barLbl").textContent = "Keep this tab open until all downloads have started.";
+      if (it.kind==="drive"){
+        // Frames are kept (not removed): removing one cancels a download that hasn't started yet.
+        const f=document.createElement("iframe"); f.src=it.href; frames.appendChild(f);
+      } else {
+        const a=document.createElement("a"); a.href=it.href; a.target="_blank"; a.rel="noopener"; a.download=""; document.body.appendChild(a); a.click(); a.remove();
+      }
+      it.done=true; it.sel=false; render();
+      await new Promise(r=>setTimeout(r,4000));
+    }
+    running=false; render();
+  });
+
+  $("copyBtn").addEventListener("click", async () => {
+    const text = dlable().map(i=>i.href).join("\n"), btn=$("copyBtn");
+    try{ await navigator.clipboard.writeText(text); btn.textContent="Copied "+dlable().length+" links"; }
+    catch(e){ const ta=document.createElement("textarea"); ta.value=text; document.body.appendChild(ta); ta.select(); try{document.execCommand("copy"); btn.textContent="Copied";}catch(_){btn.textContent="Copy failed";} ta.remove(); }
+    setTimeout(()=>btn.textContent="Copy all links",2000);
+  });
+})();
+</script>
+</body>
+</html>
