@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sheet Video Downloader</title>
+<meta name="description" content="Pick rows from a Google Sheet and download the linked videos.">
+<meta name="theme-color" content="#2d6cff">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="logo.svg">
+<link rel="apple-touch-icon" href="icon-192.png">
+<script>window.APP_VERSION = "1.6.0";</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -26,12 +32,7 @@
   color-scheme:dark}}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{margin:0;color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.55;background:
-  radial-gradient(900px 420px at 85% -60px,var(--glow),transparent 70%),
-  radial-gradient(700px 360px at -10% 10%,var(--glow),transparent 70%),
-  linear-gradient(var(--grid) 1px,transparent 1px) 0 0/44px 44px,
-  linear-gradient(90deg,var(--grid) 1px,transparent 1px) 0 0/44px 44px,
-  var(--bg);background-attachment:fixed}
+body{margin:0;color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.55;background:var(--bg);min-height:100vh;overflow-x:hidden}
 .wrap{max-width:860px;margin:0 auto;padding:44px 16px 140px;display:flex;flex-direction:column;gap:20px}
 header{display:flex;flex-direction:column;gap:10px;margin-bottom:6px}
 .eyebrow{font-family:var(--f-mono);font-size:.72rem;letter-spacing:.28em;text-transform:uppercase;color:var(--accent);display:flex;align-items:center;gap:14px}
@@ -99,16 +100,116 @@ details{font-size:.88rem;color:var(--soft);border-top:1px dashed var(--line);pad
 details summary{cursor:pointer;font-weight:600;color:var(--fg);font-family:var(--f-display)}
 details ul{margin:10px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:6px}
 @media (max-width:560px){.item{grid-template-columns:22px 44px 1fr}.act{grid-column:1/-1;justify-content:flex-end}.step{padding:18px}}
+
+/* ---------- Foggy glass background ---------- */
+:root{--b1:#8fb6ff;--b2:#9ff0dd;--b3:#c9b6ff;--b4:#ffd3b8;--frost:rgba(246,248,251,.42);--glass:rgba(255,255,255,.62);--glass-line:rgba(255,255,255,.75)}
+@media (prefers-color-scheme: dark){:root{--b1:#1f4fd6;--b2:#0e6f62;--b3:#4b2fa3;--b4:#7a3b2a;--frost:rgba(7,11,20,.5);--glass:rgba(13,20,34,.6);--glass-line:rgba(255,255,255,.08)}}
+.fog{position:fixed;inset:-10%;z-index:-2;overflow:hidden;pointer-events:none}
+.fog i{position:absolute;width:46vmax;height:46vmax;border-radius:50%;filter:blur(70px);opacity:.75;animation:drift 26s ease-in-out infinite alternate}
+.fog i:nth-child(1){background:var(--b1);left:-6%;top:-8%}
+.fog i:nth-child(2){background:var(--b2);right:-10%;top:12%;animation-duration:32s;animation-delay:-8s}
+.fog i:nth-child(3){background:var(--b3);left:22%;bottom:-18%;animation-duration:38s;animation-delay:-14s}
+.fog i:nth-child(4){background:var(--b4);right:18%;bottom:-6%;width:30vmax;height:30vmax;opacity:.55;animation-duration:29s}
+@keyframes drift{0%{transform:translate(0,0) scale(1)}50%{transform:translate(6vw,-4vh) scale(1.12)}100%{transform:translate(-5vw,5vh) scale(.95)}}
+.frost{position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--frost);-webkit-backdrop-filter:blur(34px) saturate(140%);backdrop-filter:blur(34px) saturate(140%)}
+.frost::before{content:"";position:absolute;inset:0;opacity:.22;mix-blend-mode:overlay;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+.frost::after{content:"";position:absolute;inset:0;opacity:.5;background-image:
+  radial-gradient(circle at 30% 30%,rgba(255,255,255,.9) 0 1.2px,transparent 2px),
+  radial-gradient(circle at 70% 60%,rgba(255,255,255,.7) 0 2px,transparent 3px),
+  radial-gradient(circle at 50% 50%,rgba(255,255,255,.55) 0 3.5px,transparent 4.5px);
+  background-size:37px 41px,113px 97px,241px 263px;background-position:0 0,19px 31px,71px 13px;
+  -webkit-mask-image:linear-gradient(180deg,#000,rgba(0,0,0,.25) 70%,#000);mask-image:linear-gradient(180deg,#000,rgba(0,0,0,.25) 70%,#000)}
+@media (prefers-color-scheme: dark){.frost::after{opacity:.12}}
+.step{background:var(--glass)!important;-webkit-backdrop-filter:blur(20px) saturate(150%);backdrop-filter:blur(20px) saturate(150%);border-color:var(--glass-line)!important}
+.list,.item{background:color-mix(in srgb,var(--surface) 82%,transparent)}
+input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,transparent)}
+
+/* ---------- Top bar ---------- */
+.nav{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px max(16px,calc((100vw - 1100px)/2));background:color-mix(in srgb,var(--surface) 55%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-bottom:1px solid var(--glass-line)}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--f-display);font-weight:700;font-size:1.05rem;letter-spacing:-.02em;color:var(--fg);text-decoration:none}
+.brand img{width:34px;height:34px;border-radius:9px;box-shadow:0 6px 16px -6px rgba(45,108,255,.6)}
+.nav-r{display:flex;gap:8px;align-items:center}
+.ver{font-family:var(--f-mono);font-size:.7rem;letter-spacing:.1em;color:var(--muted);padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:color-mix(in srgb,var(--surface) 70%,transparent)}
+.nav .btn,.nav button{padding:8px 16px;font-size:.86rem}
+
+/* ---------- Hero with curved gallery ---------- */
+.hero{max-width:1100px;margin:0 auto;padding:44px 16px 8px;display:flex;flex-direction:column;gap:18px}
+.hero h1{font-size:clamp(2.2rem,6vw,4.2rem)}
+.hero p{margin:0;color:var(--soft);max-width:58ch;font-size:1.06rem}
+.hero-cta{display:flex;gap:10px;flex-wrap:wrap}
+.vr{position:relative;height:380px;margin-top:10px;perspective:760px;perspective-origin:50% 42%;border-radius:28px;overflow:hidden;
+  background:radial-gradient(120% 90% at 50% 0%,rgba(45,108,255,.18),transparent 60%),linear-gradient(180deg,rgba(11,18,32,.04),rgba(11,18,32,.14));
+  border:1px solid var(--glass-line);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 30px 60px -30px rgba(11,18,32,.35);
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
+.vr-stage{position:absolute;left:50%;top:44%;width:0;height:0;transform-style:preserve-3d;transform:translateZ(760px) rotateY(0deg);animation:look 18s ease-in-out infinite alternate}
+@keyframes look{0%{transform:translateZ(760px) rotateY(-14deg)}100%{transform:translateZ(760px) rotateY(14deg)}}
+.vr:hover .vr-stage{animation-play-state:paused}
+.vr-panel{position:absolute;left:-115px;top:-150px;width:230px;height:300px;margin:0;transform-style:preserve-3d;
+  transform:rotateY(calc(var(--i) * 19deg)) translateZ(-760px);border-radius:18px;overflow:visible}
+.vr-panel img{width:100%;height:100%;object-fit:cover;border-radius:18px;display:block;background:#1a2340;
+  box-shadow:0 0 0 1px rgba(255,255,255,.35),0 24px 50px -18px rgba(0,0,0,.55);
+  -webkit-box-reflect:below 10px linear-gradient(transparent 72%,rgba(255,255,255,.28))}
+.vr-panel img.broken{opacity:0}
+.vr-panel{background:linear-gradient(135deg,#2d6cff,#7c5cff 55%,#ffb38a);border-radius:18px}
+.vr-panel figcaption{position:absolute;left:12px;right:12px;bottom:12px;display:flex;flex-direction:column;gap:1px;padding:8px 12px;border-radius:12px;
+  background:rgba(11,18,32,.42);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#fff;border:1px solid rgba(255,255,255,.18)}
+.vr-panel figcaption b{font-family:var(--f-display);font-size:.9rem;font-weight:600;letter-spacing:-.01em}
+.vr-panel figcaption span{font-family:var(--f-mono);font-size:.62rem;letter-spacing:.14em;text-transform:uppercase;opacity:.8}
+.vr::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.18),transparent 30%,transparent 70%,rgba(11,18,32,.12))}
+.vr-note{position:absolute;right:16px;bottom:12px;z-index:2;font-family:var(--f-mono);font-size:.6rem;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.85);text-shadow:0 1px 6px rgba(0,0,0,.4)}
+@media (max-width:640px){.vr{height:280px;perspective:520px}.vr-stage{transform:translateZ(520px);animation-name:lookS}.vr-panel{width:160px;height:210px;left:-80px;top:-105px;transform:rotateY(calc(var(--i)*19deg)) translateZ(-520px)}}
+@keyframes lookS{0%{transform:translateZ(520px) rotateY(-12deg)}100%{transform:translateZ(520px) rotateY(12deg)}}
+@media (prefers-reduced-motion:reduce){.vr-stage,.fog i{animation:none}}
+
+/* ---------- Update toast ---------- */
+.toast{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:92px;z-index:30;width:min(360px,calc(100vw - 32px));padding:16px;border-radius:18px;
+  background:color-mix(in srgb,var(--surface) 86%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid var(--glass-line);box-shadow:0 24px 60px -20px rgba(11,18,32,.45);
+  display:flex;flex-direction:column;gap:10px;animation:pop .35s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes pop{from{transform:translateY(16px) scale(.97);opacity:0}to{transform:none;opacity:1}}
+.toast .t-head{display:flex;align-items:center;gap:10px}
+.toast .t-head img{width:30px;height:30px;border-radius:8px}
+.toast .t-k{font-family:var(--f-mono);font-size:.64rem;letter-spacing:.18em;text-transform:uppercase;color:var(--accent)}
+.toast .t-title{font-family:var(--f-display);font-weight:600;font-size:1rem;letter-spacing:-.01em}
+.toast ul{margin:0;padding-left:18px;color:var(--soft);font-size:.86rem;display:flex;flex-direction:column;gap:2px}
+.toast .t-act{display:flex;gap:8px;justify-content:flex-end}
+.toast .t-act button{padding:8px 16px;font-size:.86rem}
+.install-tip{font-size:.82rem}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <span class="eyebrow">Sheet · Rows · Downloads</span>
-    <h1>Sheet Video Downloader</h1>
-    <p>Load a Google Sheet, pick the tab and rows, and download every video linked in those rows to your Downloads folder.</p>
-  </header>
+<div class="fog" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<div class="frost" aria-hidden="true"></div>
+
+<nav class="nav">
+  <a class="brand" href="./"><img src="logo.svg" alt="" width="34" height="34">Sheet Video Downloader</a>
+  <div class="nav-r">
+    <span class="ver" id="verChip">v1.6</span>
+    <button id="alertsBtn" class="ghost" hidden>Update alerts</button>
+    <button id="installBtn" class="primary" hidden>Install app</button>
+  </div>
+</nav>
+
+<section class="hero">
+  <span class="eyebrow">Sheet · Rows · Downloads</span>
+  <h1>Every video in your sheet, one click away.</h1>
+  <p>Load a Google Sheet, pick the rows you need, even just the ones with your name, and download every linked video.</p>
+  <div class="hero-cta"><a class="btn primary" href="#start">Start now</a><button class="ghost" id="installBtn2" hidden>Install on this computer</button></div>
+  <div class="vr" aria-label="Gallery of famous paintings">
+    <div class="vr-stage">
+          <figure class="vr-panel" style="--i:-3"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/e/ea/Van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg/500px-Van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg" alt="The Starry Night, Van Gogh, 1889" decoding="async" referrerpolicy="no-referrer" onerror="this.classList.add('broken')"><figcaption><b>The Starry Night</b><span>Van Gogh, 1889</span></figcaption></figure>
+          <figure class="vr-panel" style="--i:-2"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/a/a5/Tsunami_by_hokusai_19th_century.jpg/500px-Tsunami_by_hokusai_19th_century.jpg" alt="The Great Wave, Hokusai, c. 1831" decoding="async" referrerpolicy="no-referrer" onerror="this.classList.add('broken')"><figcaption><b>The Great Wave</b><span>Hokusai, c. 1831</span></figcaption></figure>
+          <figure class="vr-panel" style="--i:-1"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/0/0f/1665_Girl_with_a_Pearl_Earring.jpg/500px-1665_Girl_with_a_Pearl_Earring.jpg" alt="Girl with a Pearl Earring, Vermeer, c. 1665" decoding="async" referrerpolicy="no-referrer" onerror="this.classList.add('broken')"><figcaption><b>Girl with a Pearl Earring</b><span>Vermeer, c. 1665</span></figcaption></figure>
+          <figure class="vr-panel" style="--i:0"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/e/ec/Mona_Lisa%2C_by_Leonardo_da_Vinci%2C_from_C2RMF_retouched.jpg/500px-Mona_Lisa%2C_by_Leonardo_da_Vinci%2C_from_C2RMF_retouched.jpg" alt="Mona Lisa, Leonardo, c. 1503" decoding="async" referrerpolicy="no-referrer" onerror="this.classList.add('broken')"><figcaption><b>Mona Lisa</b><span>Leonardo, c. 1503</span></figcaption></figure>
+          <figure class="vr-panel" style="--i:1"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/f/f3/Gustav_Klimt_016.jpg/500px-Gustav_Klimt_016.jpg" alt="The Kiss, Klimt, 1908" decoding="async" referrerpolicy="no-referrer" onerror="this.classList.add('broken')"><figcaption><b>The Kiss</b><span>Klimt, 1908</span></figcaption></figure>
+          <figure class="vr-panel" style="--i:2"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/a/aa/Claude_Monet_-_Water_Lilies_-_1906%2C_Ryerson.jpg/500px-Claude_Monet_-_Water_Lilies_-_1906%2C_Ryerson.jpg" alt="Water Lilies, Monet, 1906" decoding="async" referrerpolicy="no-referrer" onerror="this.classList.add('broken')"><figcaption><b>Water Lilies</b><span>Monet, 1906</span></figcaption></figure>
+          <figure class="vr-panel" style="--i:3"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/9/9d/Vincent_van_Gogh_-_Sunflowers_-_VGM_F458.jpg/500px-Vincent_van_Gogh_-_Sunflowers_-_VGM_F458.jpg" alt="Sunflowers, Van Gogh, 1889" decoding="async" referrerpolicy="no-referrer" onerror="this.classList.add('broken')"><figcaption><b>Sunflowers</b><span>Van Gogh, 1889</span></figcaption></figure>
+    </div>
+    <span class="vr-note">Public-domain masterpieces · Wikimedia Commons</span>
+  </div>
+</section>
+
+<div class="wrap" id="start">
 
   <section class="step">
     <h2><b>1</b>Load the sheet</h2>
@@ -158,7 +259,7 @@ details ul{margin:10px 0 0;padding-left:18px;display:flex;flex-direction:column;
     <div class="row">
       <div class="field">
         <label for="match">Only rows that contain (optional)</label>
-        <input id="match" type="text" placeholder="e.g. Vishnu" autocomplete="off">
+        <input id="match" type="text" placeholder="e.g. your name" autocomplete="off">
       </div>
       <div class="field" style="flex:0 1 170px">
         <label for="matchCol">In column</label>
@@ -519,6 +620,87 @@ details ul{margin:10px 0 0;padding-left:18px;display:flex;flex-direction:column;
     catch(e){ const ta=document.createElement("textarea"); ta.value=text; document.body.appendChild(ta); ta.select(); try{document.execCommand("copy"); btn.textContent="Copied";}catch(_){btn.textContent="Copy failed";} ta.remove(); }
     setTimeout(()=>btn.textContent="Copy all links",2000);
   });
+})();
+</script>
+
+<div class="toast" id="toast" hidden role="status" aria-live="polite">
+  <div class="t-head"><img src="logo.svg" alt=""><div><div class="t-k" id="tKicker">Update available</div><div class="t-title" id="tTitle"></div></div></div>
+  <ul id="tNotes"></ul>
+  <div class="t-act"><button class="ghost" id="tLater">Later</button><button class="primary" id="tUpdate">Update now</button></div>
+</div>
+<div class="toast" id="installTip" hidden>
+  <div class="t-head"><img src="logo.svg" alt=""><div><div class="t-k">Install</div><div class="t-title">Add it to your computer</div></div></div>
+  <div class="install-tip" id="installTipText"></div>
+  <div class="t-act"><button class="primary" id="tipOk">Got it</button></div>
+</div>
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const CUR = window.APP_VERSION;
+  $("verChip").textContent = "v" + CUR.replace(/\.0$/, "");
+  const newer = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < 3; i++){ if ((x[i]||0) !== (y[i]||0)) return (x[i]||0) > (y[i]||0); } return false; };
+
+  // ----- Service worker (offline + updates) -----
+  let reg = null;
+  if ("serviceWorker" in navigator && location.protocol === "https:"){
+    navigator.serviceWorker.register("sw.js").then(r => { reg = r; }).catch(() => {});
+  }
+
+  // ----- Update check -----
+  let shownFor = null;
+  async function checkUpdate(){
+    try{
+      const r = await fetch("version.json?t=" + Date.now(), { cache:"no-store" });
+      if (!r.ok) return;
+      const v = await r.json();
+      if (!newer(v.version, CUR) || shownFor === v.version) return;
+      try{ if (localStorage.getItem("svd.skip") === v.version) return; }catch(e){}
+      shownFor = v.version;
+      $("tKicker").textContent = "Update available · v" + v.version;
+      $("tTitle").textContent = v.title || "A new version is ready";
+      const ul = $("tNotes"); ul.innerHTML = "";
+      (v.notes || []).slice(0, 5).forEach(n => { const li = document.createElement("li"); li.textContent = n; ul.appendChild(li); });
+      ul.hidden = !(v.notes && v.notes.length);
+      $("toast").hidden = false;
+      if (document.hidden && "Notification" in window && Notification.permission === "granted"){
+        try{ new Notification("Sheet Video Downloader " + v.version, { body: v.title || "A new version is ready", icon: "icon-192.png" }); }catch(e){}
+      }
+    }catch(e){}
+  }
+  $("tLater").onclick = () => { $("toast").hidden = true; try{ localStorage.setItem("svd.skip", shownFor); }catch(e){} };
+  $("tUpdate").onclick = async () => {
+    const b = $("tUpdate"); b.disabled = true; b.textContent = "Updating…";
+    try{
+      if (reg){ await reg.update(); const w = reg.waiting || reg.installing; if (w) w.postMessage("skip"); }
+      if (window.caches){ const keys = await caches.keys(); await Promise.all(keys.map(k => caches.delete(k))); }
+    }catch(e){}
+    location.reload();
+  };
+  setTimeout(checkUpdate, 1500);
+  setInterval(checkUpdate, 5 * 60 * 1000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) checkUpdate(); });
+
+  // ----- Update alerts (system notifications) -----
+  if ("Notification" in window && Notification.permission === "default"){ $("alertsBtn").hidden = false; }
+  $("alertsBtn").onclick = async () => { try{ const p = await Notification.requestPermission(); if (p !== "default") $("alertsBtn").hidden = true; }catch(e){} };
+
+  // ----- Install as desktop app -----
+  let deferred = null;
+  const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferred = e; $("installBtn").hidden = false; $("installBtn2").hidden = false; });
+  window.addEventListener("appinstalled", () => { $("installBtn").hidden = true; $("installBtn2").hidden = true; deferred = null; });
+  const isSafari = /^((?!chrome|android|crios|fxios|edg).)*safari/i.test(navigator.userAgent);
+  if (!standalone && isSafari){ $("installBtn").hidden = false; $("installBtn2").hidden = false; }
+  async function install(){
+    if (deferred){ deferred.prompt(); try{ await deferred.userChoice; }catch(e){} deferred = null; return; }
+    $("installTipText").textContent = isSafari
+      ? "In Safari, open the File menu and choose Add to Dock. The app then opens in its own window."
+      : "In Chrome or Edge, click the install icon at the right end of the address bar, or open the browser menu and choose Install Sheet Video Downloader.";
+    $("installTip").hidden = false;
+  }
+  $("installBtn").onclick = install; $("installBtn2").onclick = install;
+  $("tipOk").onclick = () => $("installTip").hidden = true;
+  if (standalone){ $("installBtn").hidden = true; $("installBtn2").hidden = true; }
 })();
 </script>
 </body>

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6aa0ff"/><stop offset=".55" stop-color="#2d6cff"/><stop offset="1" stop-color="#1b3fb8"/></linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".35"/><stop offset=".5" stop-color="#ffffff" stop-opacity="0"/></linearGradient>
+    <linearGradient id="badge" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5ef0b4"/><stop offset="1" stop-color="#06a058"/></linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#bg)"/>
+  <rect width="512" height="512" rx="116" fill="url(#sheen)"/>
+  <rect x="112" y="104" width="232" height="280" rx="28" fill="#ffffff"/>
+  <rect x="112" y="104" width="232" height="64" rx="28" fill="#dbe6ff"/>
+  <rect x="112" y="140" width="232" height="28" fill="#dbe6ff"/>
+  <g fill="#2d6cff">
+    <rect x="144" y="196" width="40" height="22" rx="6"/><rect x="198" y="196" width="114" height="22" rx="6" opacity=".35"/>
+    <rect x="144" y="240" width="40" height="22" rx="6"/><rect x="198" y="240" width="114" height="22" rx="6" opacity=".35"/>
+    <rect x="144" y="284" width="40" height="22" rx="6"/><rect x="198" y="284" width="80" height="22" rx="6" opacity=".35"/>
+  </g>
+  <circle cx="344" cy="356" r="92" fill="#0b1220" opacity=".18"/>
+  <circle cx="338" cy="348" r="88" fill="url(#badge)" stroke="#ffffff" stroke-width="14"/>
+  <path d="M338 300v74m-34-30l34 34 34-34" fill="none" stroke="#ffffff" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
