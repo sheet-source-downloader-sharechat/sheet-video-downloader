@@ -1,8 +1,8 @@
 {
-  "version": "1.7.2",
-  "title": "Smoother curved screen",
+  "version": "1.7.3",
+  "title": "Truly curved screen",
   "notes": [
-    "Properly rounded corners on the curved video screen",
-    "A soft light rim around the screen edge"
+    "The video content now bends with the curved screen",
+    "Rows, bars and panels follow the same curve as the frame"
   ]
 }
