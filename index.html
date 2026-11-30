@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
 <link rel="apple-touch-icon" href="icon-192.png">
-<script>window.APP_VERSION = "1.7.3";</script>
+<script>window.APP_VERSION = "1.7.4";</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -542,6 +542,19 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
   fillCols();
   $("tab").addEventListener("change", fillCols);
 
+  // ----- keep everything after a refresh or update -----
+  const FORM = ["sheetUrl","fromRow","toRow","rows","match","matchCol"];
+  let saved = {}; try{ saved = JSON.parse(store.get("svd.state") || "{}") || {}; }catch(e){ saved = {}; }
+  if (saved.form){ FORM.forEach(k => { if (saved.form[k] != null) $(k).value = saved.form[k]; }); }
+  if (saved.mode === "file") setMode("file");
+  function saveState(){
+    const form = {}; FORM.forEach(k => form[k] = $(k).value);
+    const st = { form, mode, items, blocks, msg2: $("msg2").hidden ? null : { cls: $("msg2").className, text: $("msg2").textContent } };
+    try{ localStorage.setItem("svd.state", JSON.stringify(st)); }catch(e){}
+  }
+  FORM.forEach(k => { $(k).addEventListener("input", saveState); $(k).addEventListener("change", saveState); });
+  ["modeLink","modeFile"].forEach(k => $(k).addEventListener("click", saveState));
+
   // ----- helpers -----
   function parseRows(text){
     const t = String(text).trim(); if (!t) return null;
@@ -709,6 +722,7 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
   const dlable = () => items.filter(i => i.kind==="drive" || i.kind==="direct");
 
   function render(){
+    window.__svdBusy = running; saveState();
     const box=$("results"); box.innerHTML="";
     if (!items.length){ box.innerHTML='<p class="hint">Links from the chosen rows will appear here.</p>'; $("bar").hidden=true; return; }
     const dl=dlable();
@@ -794,7 +808,15 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
       await new Promise(r=>setTimeout(r,4000));
     }
     running=false; render();
+    window.dispatchEvent(new Event("svd-idle"));
   });
+
+  // restore the last list (ticks, started rows, blocks) after a refresh
+  if (Array.isArray(saved.items) && saved.items.length){
+    items = saved.items; blocks = Array.isArray(saved.blocks) ? saved.blocks : [];
+    if (saved.msg2 && saved.msg2.text){ const m2=$("msg2"); m2.hidden=false; m2.className=saved.msg2.cls||"msg info"; m2.textContent=saved.msg2.text; }
+    render();
+  }
 
   $("copyBtn").addEventListener("click", async () => {
     const text = dlable().map(i=>i.href).join("\n"), btn=$("copyBtn");
@@ -1109,7 +1131,14 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
   }
   $("tLater").onclick = () => { $("toast").hidden = true; try{ localStorage.setItem("svd.skip", shownFor); }catch(e){} };
   $("tUpdate").onclick = async () => {
-    const b = $("tUpdate"); b.disabled = true; b.textContent = "Updating…";
+    const b = $("tUpdate"); b.disabled = true;
+    if (window.__svdBusy){
+      // downloads are running: wait until they've all started, then update (nothing is cleared)
+      b.textContent = "Updates after downloads finish";
+      await new Promise(res => { const t = setInterval(() => { if (!window.__svdBusy){ clearInterval(t); res(); } }, 1000); });
+      await new Promise(r => setTimeout(r, 4000));
+    }
+    b.textContent = "Updating…";
     try{
       if (reg){ await reg.update(); const w = reg.waiting || reg.installing; if (w) w.postMessage("skip"); }
       if (window.caches){ const keys = await caches.keys(); await Promise.all(keys.map(k => caches.delete(k))); }

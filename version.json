@@ -1,8 +1,8 @@
 {
-  "version": "1.7.3",
-  "title": "Truly curved screen",
+  "version": "1.7.4",
+  "title": "Nothing resets on refresh",
   "notes": [
-    "The video content now bends with the curved screen",
-    "Rows, bars and panels follow the same curve as the frame"
+    "Sheet link, rows, name filter and ticks stay after a refresh or update",
+    "If downloads are running, the update waits until they finish"
   ]
 }
