@@ -1,8 +1,8 @@
 {
-  "version": "1.7.1",
-  "title": "Curved video screen",
+  "version": "1.7.2",
+  "title": "Smoother curved screen",
   "notes": [
-    "The walkthrough now plays on a curved, cinema-style screen",
-    "Wider layout that uses more of large screens"
+    "Properly rounded corners on the curved video screen",
+    "A soft light rim around the screen edge"
   ]
 }
