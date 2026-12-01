@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sheet Video Downloader</title>
+<title>Sheet Source Downloader</title>
 <meta name="description" content="Pick rows from a Google Sheet and download the linked videos.">
 <meta name="theme-color" content="#2d6cff">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
 <link rel="apple-touch-icon" href="icon-192.png">
-<script>window.APP_VERSION = "1.7.4";</script>
+<script>window.APP_VERSION = "1.7.5";</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -289,7 +289,7 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
 <div class="frost" aria-hidden="true"></div>
 
 <nav class="nav">
-  <a class="brand" href="./"><img src="logo.svg" alt="" width="34" height="34">Sheet Video Downloader</a>
+  <a class="brand" href="./"><img src="logo.svg" alt="" width="34" height="34">Sheet Source Downloader</a>
   <div class="nav-r">
     <span class="ver" id="verChip">v1.7</span>
     <button id="alertsBtn" class="ghost" hidden>Update alerts</button>
@@ -302,7 +302,7 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
   <h1>Every video in your sheet, one click away.</h1>
   <p>Load a Google Sheet, pick the rows you need, even just the ones with your name, and download every linked video.</p>
   <div class="hero-cta"><a class="btn primary" href="#start">Start now</a><a class="btn ghost" href="#demo">Watch how it works</a><button class="ghost" id="installBtn2" hidden>Install on this computer</button></div>
-  <div class="demo" id="demo" aria-label="Walkthrough video: how Sheet Video Downloader works">
+  <div class="demo" id="demo" aria-label="Walkthrough video: how Sheet Source Downloader works">
     <div class="screen" id="dScreen">
       <div class="win-bar"><i></i><i></i><i></i><span id="dWinTitle">Rebadging tracker · Google Sheets</span></div>
 
@@ -320,7 +320,7 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
       <!-- Scene 2-4: the tool -->
       <div class="scene" id="sc2">
         <div class="tl">
-          <div class="tl-h"><img src="logo.svg" alt=""><b>Sheet Video Downloader</b></div>
+          <div class="tl-h"><img src="logo.svg" alt=""><b>Sheet Source Downloader</b></div>
           <div class="tl-row"><div class="tl-in big" id="dLink"><span class="ph">Paste a Google Sheet link</span><span class="tx"></span><i class="caret"></i></div><div class="tl-btn" id="dOpen">Open sheet</div></div>
           <div class="tl-ok" id="dOpened">Opened “Rebadging tracker” · 3 tabs</div>
           <div class="tl-row">
@@ -890,7 +890,7 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
       const el = $(id); el.style.opacity = (id === "sc1" && t < 400) ? 1 : o; el.style.visibility = o > 0.01 || (id==="sc1"&&t<400) ? "visible" : "hidden";
       el.style.transform = "scale(" + (1.015 - 0.015*prog(t,a,a+600)) + ")";
     });
-    $("dWinTitle").textContent = t < 6000 ? "Rebadging tracker · Google Sheets" : t < 30500 ? "Sheet Video Downloader" : t < 35500 ? "Downloads" : "Sheet Video Downloader";
+    $("dWinTitle").textContent = t < 6000 ? "Rebadging tracker · Google Sheets" : t < 30500 ? "Sheet Source Downloader" : t < 35500 ? "Downloads" : "Sheet Source Downloader";
     // captions
     const c = CAPS.find(x => t >= x[0] && t < x[1]);
     if (c){ if (cap.textContent !== c[2]) cap.textContent = c[2]; cap.style.opacity = 1; } else cap.style.opacity = 0;
@@ -1125,7 +1125,7 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
       ul.hidden = !(v.notes && v.notes.length);
       $("toast").hidden = false;
       if (document.hidden && "Notification" in window && Notification.permission === "granted"){
-        try{ new Notification("Sheet Video Downloader " + v.version, { body: v.title || "A new version is ready", icon: "icon-192.png" }); }catch(e){}
+        try{ new Notification("Sheet Source Downloader " + v.version, { body: v.title || "A new version is ready", icon: "icon-192.png" }); }catch(e){}
       }
     }catch(e){}
   }
@@ -1164,7 +1164,7 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
     if (deferred){ deferred.prompt(); try{ await deferred.userChoice; }catch(e){} deferred = null; return; }
     $("installTipText").textContent = isSafari
       ? "In Safari, open the File menu and choose Add to Dock. The app then opens in its own window."
-      : "In Chrome or Edge, click the install icon at the right end of the address bar, or open the browser menu and choose Install Sheet Video Downloader.";
+      : "In Chrome or Edge, click the install icon at the right end of the address bar, or open the browser menu and choose Install Sheet Source Downloader.";
     $("installTip").hidden = false;
   }
   $("installBtn").onclick = install; $("installBtn2").onclick = install;

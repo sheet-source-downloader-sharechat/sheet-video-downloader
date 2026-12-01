@@ -1,6 +1,6 @@
 {
-  "name": "Sheet Video Downloader",
-  "short_name": "Sheet Videos",
+  "name": "Sheet Source Downloader",
+  "short_name": "Sheet Source",
   "description": "Pick rows from a Google Sheet and download the linked videos.",
   "start_url": "./",
   "scope": "./",

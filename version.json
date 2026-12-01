@@ -1,8 +1,8 @@
 {
-  "version": "1.7.4",
-  "title": "Nothing resets on refresh",
+  "version": "1.7.5",
+  "title": "New name: Sheet Source Downloader",
   "notes": [
-    "Sheet link, rows, name filter and ticks stay after a refresh or update",
-    "If downloads are running, the update waits until they finish"
+    "The app is now called Sheet Source Downloader",
+    "Nothing else changes: same link, same features"
   ]
 }

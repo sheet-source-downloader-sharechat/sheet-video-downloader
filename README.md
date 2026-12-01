@@ -1,4 +1,4 @@
-# Sheet Video Downloader
+# Sheet Source Downloader
 
 Open https://sheet-source-downloader-sharechat.github.io/sheet-video-downloader/ in Chrome.
 
