@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
 <link rel="apple-touch-icon" href="icon-192.png">
-<script>window.APP_VERSION = "1.9.0";</script>
+<script>window.APP_VERSION = "2.1.0";</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -95,6 +95,17 @@ button:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
 .t-direct{color:var(--done);background:var(--done-soft)}
 .t-platform{color:var(--warn);background:var(--warn-soft)}
 .t-skip{color:var(--bad);background:var(--bad-soft)}
+.t-sc{color:#d63a73;background:rgba(214,58,115,.09)}
+.scbox{display:flex;flex-direction:column;gap:12px;border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:color-mix(in srgb,var(--surface) 88%,transparent)}
+.scbox summary{cursor:pointer;font-weight:600}
+.scbox .keyok{color:var(--done)}
+.scbox .keybad{color:var(--bad)}
+.scpre{display:flex;flex-wrap:wrap;gap:6px}
+.scpre button{padding:5px 11px;font-size:.78rem}
+.scpre button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.scprev{font-family:var(--f-mono);font-size:.76rem;color:var(--soft);word-break:break-all}
+.bmk{display:inline-block;padding:4px 12px;border-radius:999px;border:1px dashed var(--accent);color:var(--accent);text-decoration:none;font-size:.8rem;cursor:grab}
+.item .st-ok{color:var(--done)} .item .st-bad{color:var(--bad)}
 .item.done{background:var(--surface-2)} .item.done .name{color:var(--muted)}
 .act{display:flex;gap:6px;align-items:center}
 .act .btn{padding:7px 14px;font-size:.84rem}
@@ -308,7 +319,7 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
 <section class="hero">
   <span class="eyebrow">Sheet · Rows · Downloads</span>
   <h1>Every video in your sheet, one click away.</h1>
-  <p>Load a Google Sheet, pick the rows you need, even just the ones with your name, and download every linked video.</p>
+  <p>Load a Google Sheet, pick the rows you need, even just the ones with your name, and download every linked video: Drive links, direct links and ShareChat post IDs.</p>
   <div class="hero-cta"><a class="btn primary" href="#start">Start now</a><a class="btn ghost" href="#demo">Watch how it works</a><button class="ghost" id="installBtn2" hidden>Install on this computer</button></div>
   <div class="demo" id="demo" aria-label="Walkthrough video: how Sheet Source Downloader works">
     <div class="screen" id="dScreen">
@@ -466,6 +477,46 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
 
   <section class="step">
     <h2><b>3</b>Download</h2>
+    <details class="scbox" id="scBox">
+      <summary>ShareChat post IDs <span class="hint" id="scSum"></span></summary>
+      <div class="field">
+        <label>ShareChat connection <span class="hint" id="scKeyState"></span></label>
+        <div class="row" style="gap:8px;align-items:center">
+          <button class="primary" id="scConnect" type="button">Connect ShareChat</button>
+          <button class="ghost" id="scKeyDel" type="button" hidden>Disconnect</button>
+          <span class="hint" id="scConnMsg"></span>
+        </div>
+        <ol class="hint" id="scHow" style="margin:4px 0 0;padding-left:18px;line-height:1.7">
+          <li><b>Once per computer:</b> press <kbd>Ctrl/Cmd + Shift + B</kbd> to show the bookmarks bar, then drag <a class="bmk" id="scBmk" href="#" title="Drag me to your bookmarks bar">⭐ Connect ShareChat</a> onto it.</li>
+          <li>Click <b>Connect ShareChat</b>. Master Tool opens in a small window (log in if it asks).</li>
+          <li>In that window, click the <b>⭐ Connect ShareChat</b> bookmark. Done: it connects and closes by itself.</li>
+        </ol>
+        <details style="margin-top:4px"><summary class="hint">Paste a key instead</summary>
+          <div class="row" style="flex-wrap:nowrap;gap:8px;margin-top:6px">
+            <input id="scKey" type="password" placeholder="PGKEY:…" autocomplete="off" style="flex:1">
+            <button class="ghost" id="scKeySave" type="button">Save key</button>
+          </div>
+        </details>
+        <span class="hint">The connection uses your own Master Tool login and is saved only in this browser. When Master Tool logs you out, click Connect ShareChat again.</span>
+      </div>
+      <div class="row">
+        <div class="field" style="flex:0 1 240px">
+          <label for="scVer">Video version</label>
+          <select id="scVer">
+            <option value="video">Original (no watermark)</option>
+            <option value="attributedVideoUrl">With ShareChat watermark</option>
+            <option value="compressedVideoUrl">Compressed (smallest)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="scName">File name <span class="hint">( / makes a folder)</span></label>
+          <input id="scName" type="text" autocomplete="off" spellcheck="false">
+        </div>
+      </div>
+      <div class="scpre" id="scPre"></div>
+      <div class="scprev" id="scPrev"></div>
+      <span class="hint">Words in { } are filled in per post: <code>{sheet}</code> <code>{tab}</code> <code>{row}</code> <code>{postId}</code> <code>{name}</code> (the row's first text) <code>{lang}</code> <code>{category}</code>. ShareChat videos are renamed and put in folders as they download. Folders need <b>Put videos in tab folders</b> ticked (you pick Downloads once); otherwise the folder part becomes part of the file name. Drive files keep their Drive titles.</span>
+    </details>
     <div id="results"><p class="hint">Links from the chosen rows will appear here.</p></div>
     <details>
       <summary>How downloads work</summary>
@@ -476,6 +527,7 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
         <li><b>Google Drive</b> files download with your Google login, so you need access to each file. Long videos download at your internet speed.</li>
         <li><b>Direct links</b> (.mp4, .mov, Dropbox, CDN) download or open in a tab. If one plays instead, right-click and choose <i>Save video as</i>.</li>
         <li><b>YouTube and Vimeo</b> block browser downloads, so those rows only get an <i>Open</i> button.</li>
+        <li><b>ShareChat post IDs</b> are found in any column whose header is <i>Post ID</i> (several tables in one tab are fine), and in sharechat.com/post/… links. They download several at a time with your ShareChat key, renamed with the File name pattern. If a post has no original, the next best version is used.</li>
         <li>If a file doesn't start, use its own <b>Download</b> button in the list.</li>
       </ul>
     </details>
@@ -618,9 +670,26 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
   const URL_RE = /https?:\/\/[^\s"'<>\)\]]+/gi;
   function urlsInText(t){ return (String(t||"").match(URL_RE)||[]).map(u=>u.replace(/[.,;]+$/,"")); }
 
+  // ----- ShareChat post IDs: any column with a "Post ID" header (every header row starts a new table) -----
+  const ID_HDR = /^(post[\s_-]*id|postid|post[\s_-]*no|sharechat[\s_-]*(post[\s_-]*)?id)$/i, LANG_HDR = /^(lang|language)$/i, CAT_HDR = /^(category|theme|genre|sub-genre|god|bucket|tag)$/i;
+  function asPostId(v){ if (typeof v === "number") v = v.toFixed(0); const d = String(v==null?"":v).replace(/[,\s]/g,""); return /^\d{6,14}$/.test(d) ? d : null; }
+  function headerOf(cells){ // cells: array of strings for one row → {id,lang,cat} or null
+    const id = cells.findIndex(c => ID_HDR.test(String(c||"").trim()));
+    if (id < 0) return null;
+    return { id, lang: cells.findIndex(c => LANG_HDR.test(String(c||"").trim())), cat: cells.findIndex(c => CAT_HDR.test(String(c||"").trim())) };
+  }
+  const scMeta = {};  // postId -> {lang, cat} taken from the row
+
   function classify(url){
+    const sc = String(url).match(/^sc:(\d{6,14})$/);
+    if (sc) return {kind:"sc", id:sc[1], href:"https://sharechat.com/post/"+sc[1]};
     let u; try{ u=new URL(url) }catch(e){ return {kind:"skip",why:"Not a valid link"}; }
     const h = u.hostname.replace(/^www\./,"");
+    if (/(^|\.)sharechat\.com$/.test(h) && !/^cdn/.test(h)){
+      const m = u.pathname.match(/\/(?:post|video|image)\/(\d{6,14})(?:[\/?#]|$)/) || u.pathname.match(/\/(\d{8,14})$/);
+      if (m) return {kind:"sc", id:m[1], href:"https://sharechat.com/post/"+m[1]};
+      if (/master\.sharechat\.com/.test(u.hostname)) return {kind:"skip",why:"Master Tool page, not a post"};
+    }
     if (h==="drive.google.com"||h==="drive.usercontent.google.com"||h==="docs.google.com"){
       if (/\/folders\//.test(u.pathname)) return {kind:"skip",why:"Drive folder link, not a file"};
       const m = u.pathname.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
@@ -646,7 +715,16 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
       if (hay.toLowerCase().indexOf(needle)===-1) return;
     }
     const seen = new Set();
-    for (const u of cellsUrls){ if (seen.has(u)) continue; seen.add(u); items.push({row:rowLabel,rowNum:rowNum,tab:tab,cols:keysOf(cols),url:u,title:label,...classify(u),done:false,sel:true}); }
+    for (const u of cellsUrls){
+      if (seen.has(u)) continue; seen.add(u);
+      const c = classify(u), it = {row:rowLabel,rowNum:rowNum,tab:tab,cols:keysOf(cols),url:u,title:label,...c,done:false,sel:true};
+      if (c.kind === "sc"){
+        if (items.some(x => x.kind==="sc" && x.id===c.id && x.tab===tab)) continue;   // same post twice in a tab
+        const m = scMeta[c.id] || {}; it.lang = m.lang || ""; it.cat = m.cat || "";
+        if (!it.title || it.title === m.lang) it.title = [m.lang, m.cat].filter(Boolean).join(" · ") || "";
+      }
+      items.push(it);
+    }
   }
 
   // ----- row blocks -----
@@ -682,6 +760,15 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
     let note = "";
     const ranges = toRanges(rows);
     const results = await Promise.all(ranges.map(([a,b]) => gviz(p.id,p.gid,a,b).then(d=>({a,b,d}))));
+    // header for Post ID columns: look above the first chosen row too (up to 300 rows)
+    let hdr = null;
+    const first = ranges.length ? ranges[0][0] : 1;
+    if (first > 1){
+      try{
+        const d0 = await gviz(p.id, p.gid, 1, Math.min(first-1, 300));
+        ((d0 && d0.table && d0.table.rows) || []).forEach(tr => { const h = headerOf((tr.c||[]).map(c => c ? String(c.f ?? c.v ?? "") : "")); if (h) hdr = h; });
+      }catch(e){}
+    }
     for (const {a,b,d} of results){
       if (!d || d.status !== "ok"){ throw {user:"Google Sheets refused the request. Make sure the sheet is shared as “Anyone with the link can view”, or use Upload sheet file."}; }
       const trs = (d.table && d.table.rows) || [];
@@ -689,7 +776,11 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
       if (!exact && trs.length) note = "Some rows were blank, so row numbers for rows "+a+"–"+b+" may be approximate.";
       trs.forEach((tr, i) => {
         const urls = []; let label = ""; const cols = {};
-        (tr.c||[]).forEach((c, ci) => { cols[colName(ci)] = c ? String(c.f ?? c.v ?? "") : ""; if (!c) return; const txt = [c.v, c.f].filter(x=>x!=null).join(" "); const u = urlsInText(txt); if (u.length) urls.push(...u); else if (!label && c.v!=null && String(c.v).trim()) label = String(c.f ?? c.v).trim().slice(0,80); });
+        const texts = (tr.c||[]).map(c => c ? String(c.f ?? c.v ?? "") : "");
+        const h = headerOf(texts); if (h){ hdr = h; return; }
+        const pid = hdr ? asPostId(tr.c && tr.c[hdr.id] ? tr.c[hdr.id].v : null) : null;
+        if (pid){ urls.push("sc:"+pid); scMeta[pid] = { lang: hdr.lang>=0 ? texts[hdr.lang].trim() : "", cat: hdr.cat>=0 ? texts[hdr.cat].trim() : "" }; }
+        (tr.c||[]).forEach((c, ci) => { cols[colName(ci)] = c ? String(c.f ?? c.v ?? "") : ""; if (!c) return; if (pid && hdr && ci===hdr.id) return; const txt = [c.v, c.f].filter(x=>x!=null).join(" "); const u = urlsInText(txt); if (u.length) urls.push(...u); else if (!label && c.v!=null && String(c.v).trim()) label = String(c.f ?? c.v).trim().slice(0,80); });
         addRow(exact ? "R"+(a+i) : "R"+a+"–"+b, urls, label, cols, exact ? a+i : null);
       });
     }
@@ -705,13 +796,31 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
     const ws = wb.Sheets[tabName];
     if (!ws || !ws["!ref"]) continue;
     const range = XLSX.utils.decode_range(ws["!ref"]);
+    // Post ID headers in this tab: row number -> {id,lang,cat}; a row uses the nearest header above it
+    const heads = [];
+    for (let rr=range.s.r; rr<=range.e.r; rr++){
+      const cells=[]; for (let c=range.s.c;c<=Math.min(range.e.c, range.s.c+60);c++){ const cell=ws[XLSX.utils.encode_cell({r:rr,c})]; cells[c]=cell?String(cell.w ?? cell.v ?? ""):""; }
+      const h = headerOf(cells); if (h) heads.push({ row: rr+1, ...h });
+    }
     for (const r of rows){
       if (r-1 > range.e.r) continue;
       const urls=[]; let label=""; const cols={};
+      let hdr = null; for (const h of heads){ if (h.row < r) hdr = h; else break; }
+      if (heads.some(h => h.row === r)) continue;   // the header row itself
+      let pid = null;
+      if (hdr){
+        const idCell = ws[XLSX.utils.encode_cell({r:r-1,c:hdr.id})];
+        pid = idCell ? asPostId(idCell.v) : null;
+        if (pid){
+          const tx = c => { if (c<0) return ""; const x = ws[XLSX.utils.encode_cell({r:r-1,c})]; return x ? String(x.w ?? x.v ?? "").trim() : ""; };
+          urls.push("sc:"+pid); scMeta[pid] = { lang: tx(hdr.lang), cat: tx(hdr.cat) };
+        }
+      }
       for (let c=range.s.c;c<=range.e.c;c++){
         const cell = ws[XLSX.utils.encode_cell({r:r-1,c})];
         cols[XLSX.utils.encode_col(c)] = cell ? String(cell.w ?? cell.v ?? "") : "";
         if (!cell) continue;
+        if (pid && c === hdr.id) continue;
         const found=[];
         if (cell.l && cell.l.Target && /^https?:/i.test(cell.l.Target)) found.push(cell.l.Target);
         if (cell.f){ const m=String(cell.f).match(/HYPERLINK\(\s*"([^"]+)"/i); if (m) found.push(m[1]); }
@@ -776,7 +885,7 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
   });
 
   // ----- render + download -----
-  const dlable = () => items.filter(i => i.kind==="drive" || i.kind==="direct");
+  const dlable = () => items.filter(i => i.kind==="drive" || i.kind==="direct" || i.kind==="sc");
 
   function render(){
     window.__svdBusy = running; saveState();
@@ -784,7 +893,8 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
     if (!items.length){ box.innerHTML='<p class="hint">Links from the chosen rows will appear here.</p>'; $("bar").hidden=true; return; }
     const dl=dlable();
     const sum=document.createElement("div"); sum.className="summary";
-    [dl.length+" downloadable", dl.filter(i=>i.done).length+" started", items.filter(i=>i.kind==="platform").length+" platform links", items.filter(i=>i.kind==="skip").length+" skipped"]
+    const nSc = items.filter(i=>i.kind==="sc").length;
+    [dl.length+" downloadable", dl.filter(i=>i.done).length+" started"].concat(nSc ? [nSc+" ShareChat posts"] : []).concat([items.filter(i=>i.kind==="platform").length+" platform links", items.filter(i=>i.kind==="skip").length+" skipped"])
       .forEach(t=>{const s=document.createElement("span");s.className="chip";s.textContent=t;sum.appendChild(s);});
     const selbar=document.createElement("div"); selbar.className="selbar";
     const selN=dl.filter(i=>i.sel).length;
@@ -829,19 +939,25 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
       }
       const row=document.createElement("div"); row.className="item"+(it.done?" done":"");
       const cbWrap=document.createElement("span");
-      if (it.kind==="drive"||it.kind==="direct"){ const cb=document.createElement("input"); cb.type="checkbox"; cb.checked=!!it.sel; cb.setAttribute("aria-label","Select row "+it.row); cb.onchange=()=>{it.sel=cb.checked;render();}; cbWrap.appendChild(cb); }
+      if (it.kind==="drive"||it.kind==="direct"||it.kind==="sc"){ const cb=document.createElement("input"); cb.type="checkbox"; cb.checked=!!it.sel; cb.setAttribute("aria-label","Select row "+it.row); cb.onchange=()=>{it.sel=cb.checked;render();}; cbWrap.appendChild(cb); }
       const rn=document.createElement("span"); rn.className="rn"; rn.textContent=it.row;
       const main=document.createElement("div"); main.className="main";
       const name=document.createElement("span"); name.className="name"; name.textContent=it.title || shortUrl(it.url);
       const sub=document.createElement("span"); sub.className="sub";
       const tag=document.createElement("span"); tag.className="tag t-"+it.kind;
-      tag.textContent = it.kind==="drive"?"Drive":it.kind==="direct"?"Direct link":it.kind==="platform"?it.label:"Skipped";
+      tag.textContent = it.kind==="drive"?"Drive":it.kind==="direct"?"Direct link":it.kind==="sc"?"ShareChat":it.kind==="platform"?it.label:"Skipped";
       const info=document.createElement("span");
-      info.textContent = it.kind==="skip" ? it.why : it.kind==="platform" ? "Can't download from the browser" : shortUrl(it.url);
+      info.textContent = it.kind==="skip" ? it.why : it.kind==="platform" ? "Can't download from the browser" : it.kind==="sc" ? "Post "+it.id+(it.file ? " → "+it.file : "") : shortUrl(it.url);
+      if (it.kind==="sc" && it.msg){ const m=document.createElement("span"); m.className=it.ok?"st-ok":"st-bad"; m.textContent=" · "+it.msg; info.appendChild(m); }
       sub.append(tag,info); main.append(name,sub);
       const act=document.createElement("div"); act.className="act";
-      if (it.done){ const ok=document.createElement("span"); ok.className="ok"; ok.textContent="Started"; act.appendChild(ok); }
-      if (it.kind==="drive"||it.kind==="direct"){
+      if (it.done && it.kind!=="sc"){ const ok=document.createElement("span"); ok.className="ok"; ok.textContent="Started"; act.appendChild(ok); }
+      if (it.kind==="sc"){
+        if (it.ok){ const ok=document.createElement("span"); ok.className="ok"; ok.textContent="Saved"; act.appendChild(ok); }
+        const b=document.createElement("button"); b.className="ghost"; b.textContent=it.busy?"…":(it.ok?"Again":"Download"); b.disabled=!!it.busy;
+        b.onclick=async()=>{ if (!scKey()){ needKey(); return; } await scGrab(it, null); render(); };
+        act.appendChild(b);
+      } else if (it.kind==="drive"||it.kind==="direct"){
         const a=document.createElement("a"); a.className="btn ghost"; a.href=it.href; a.target="_blank"; a.rel="noopener";
         a.textContent=it.done?"Again":"Download"; a.onclick=()=>{ it.done=true; setTimeout(render,50); };
         act.appendChild(a);
@@ -855,21 +971,28 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
     $("bar").hidden = !dl.length;
     const selCount = dl.filter(i=>i.sel).length;
     if (!running){
-      $("barLbl").textContent = dl.filter(i=>i.done).length+" of "+dl.length+" started · "+selCount+" selected";
+      const scDone = items.filter(i=>i.kind==="sc"&&i.ok).length;
+      $("barLbl").textContent = dl.filter(i=>i.done).length+" of "+dl.length+" started"+(nSc ? " · ShareChat "+scDone+"/"+nSc+" saved" : "")+" · "+selCount+" selected";
       $("allBtn").textContent = "Download selected ("+selCount+")";
     }
     $("allBtn").disabled = running || !selCount;
-    $("sortBtn").hidden = $("autoWrap").hidden = !("showDirectoryPicker" in window) || !items.some(i=>i.tab);
+    $("sortBtn").hidden = !("showDirectoryPicker" in window) || !items.some(i=>i.tab && i.kind==="drive");
+    $("autoWrap").hidden = !("showDirectoryPicker" in window) || !(items.some(i=>i.tab) || nSc);
+    scSummary();
   }
 
   let running = false;
   $("allBtn").addEventListener("click", async () => {
-    const queue = dlable().filter(i=>i.sel); if (!queue.length) return;
-    if ($("autoSort").checked && "showDirectoryPicker" in window && queue.some(i=>i.tab)){
-      try{ const root = await window.showDirectoryPicker({ id:"svd-downloads", mode:"readwrite", startIn:"downloads" }); startAutoSort(root); }
-      catch(e){ /* cancelled: download without sorting */ }
+    const all = dlable().filter(i=>i.sel); if (!all.length) return;
+    const scQ = all.filter(i=>i.kind==="sc"), queue = all.filter(i=>i.kind!=="sc");
+    if (scQ.length && !scKey()){ needKey(); if (!queue.length) return; }
+    let root = null;
+    if ($("autoSort").checked && "showDirectoryPicker" in window && (queue.some(i=>i.tab) || (scQ.length && scKey()))){
+      try{ root = await window.showDirectoryPicker({ id:"svd-downloads", mode:"readwrite", startIn:"downloads" }); if (queue.some(i=>i.tab && i.kind==="drive")) startAutoSort(root); }
+      catch(e){ root = null; /* cancelled: download without folders */ }
     }
     running = true; render();
+    const scJob = scQ.length && scKey() ? scRun(scQ, root) : Promise.resolve();
     const frames=$("frames");
     for (let n=0;n<queue.length;n++){
       const it=queue[n];
@@ -884,9 +1007,199 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
       it.done=true; it.sel=false; render();
       await new Promise(r=>setTimeout(r,4000));
     }
+    await scJob;
     running=false; render();
     window.dispatchEvent(new Event("svd-idle"));
   });
+
+
+  // ===== ShareChat post IDs: key, file names, download =====
+  const SC_API = "https://tools-api-service.sharechat.com/tool6";
+  const SC_PRESETS = [
+    ["{sheet}/{tab}/{postId}_{name}", "Sheet › Tab folders"],
+    ["{lang}/{postId}_{category}", "Language folders"],
+    ["{tab}/{row}_{postId}", "Tab folder, row first"],
+    ["{postId}_{lang}_{category}", "One folder"],
+    ["{postId}", "Post ID only"],
+  ];
+  const SC_ORIGIN = "https://master.sharechat.com";
+  // Bookmark run on Master Tool: hands the login over to this page by window message (never via the address bar).
+  // Opened from "Connect ShareChat": answers the waiting tool window and closes. Clicked on its own: opens the tool and hands over there.
+  const SC_BMK = "javascript:(()=>{const T='__TOOL__',P='__PATH__';if(location.host!=='master.sharechat.com'){alert('Click this bookmark on Master Tool (master.sharechat.com).');return}let s={};try{s=JSON.parse(localStorage.getItem('vuexState')||'{}')}catch(e){}if(!s.ACCESS_TOKEN){alert('Log in to Master Tool first, then click the bookmark again.');return}const k={type:'svd-key',u:s.USERNAME,r:String(s.BOT_USER),t:s.ACCESS_TOKEN};let ok=false;addEventListener('message',e=>{if(e.origin!==T||!e.data)return;if(e.data.type==='svd-ready'){e.source.postMessage(k,T)}if(e.data.type==='svd-got'&&!ok){ok=true;document.title='Connected';if(window.opener&&!window.opener.closed){alert('ShareChat connected. This window will close.');window.close()}else alert('ShareChat connected. Go back to Sheet Source Downloader.')}});if(window.opener){try{window.opener.postMessage({type:'svd-hello'},T)}catch(e){}}setTimeout(()=>{if(!ok)window.open(T+P+'\\x23connect','_blank')},1500)})()".replace("__TOOL__", location.origin.indexOf("github.io") > 0 ? location.origin : "https://sheet-source-downloader-sharechat.github.io").replace("__PATH__", location.origin.indexOf("github.io") > 0 ? location.pathname.replace(/[^\/]*$/, "") : "/sheet-video-downloader/");
+  $("scBmk").href = SC_BMK;
+  $("scBmk").onclick = e => { e.preventDefault(); alert("Drag this button up to your bookmarks bar (don't click it here). Show the bar with Ctrl/Cmd + Shift + B."); };
+
+  // receive the key from the Master Tool window
+  function scSaveKey(k, how){
+    try{ localStorage.setItem("svd.sckey", JSON.stringify({u:k.u, r:String(k.r), t:k.t})); }catch(e){}
+    scKeyUI(); hide($("msg2"));
+    $("scConnMsg").textContent = "✓ Connected" + (how ? " " + how : "");
+    try{ localStorage.setItem("svd.bmkok", "1"); }catch(e){} scHowUI();
+    render();
+  }
+  window.addEventListener("message", e => {
+    if (e.origin !== SC_ORIGIN || !e.data) return;
+    if (e.data.type === "svd-hello"){ e.source.postMessage({type:"svd-ready"}, SC_ORIGIN); return; }
+    if (e.data.type === "svd-key" && e.data.t && e.data.u){ scSaveKey(e.data, "as " + e.data.u); e.source.postMessage({type:"svd-got"}, SC_ORIGIN); }
+  });
+  // opened by the bookmark from a Master Tool tab: ask that tab for the key
+  if (window.opener && location.hash === "#connect"){
+    try{ window.opener.postMessage({type:"svd-ready"}, SC_ORIGIN); }catch(e){}
+    history.replaceState(null, "", location.pathname + location.search);
+  }
+  let scWin = null;
+  $("scConnect").onclick = () => {
+    scWin = window.open(SC_ORIGIN + "/posts/grabPost", "svd-sharechat", "width=980,height=720");
+    $("scConnMsg").textContent = scWin ? "Now click the ⭐ Connect ShareChat bookmark in the Master Tool window…" : "Your browser blocked the window. Allow pop-ups for this page and click again.";
+    $("scBox").open = true;
+  };
+  function scHowUI(){ let seen = false; try{ seen = localStorage.getItem("svd.bmkok") === "1"; }catch(e){} $("scHow").querySelector("li").style.display = seen ? "none" : ""; }
+  scHowUI();
+
+  function scKey(){ try{ const k = JSON.parse(localStorage.getItem("svd.sckey")||"null"); return k && k.t ? k : null; }catch(e){ return null; } }
+  function scKeyUI(){
+    const k = scKey();
+    $("scKeyState").innerHTML = "";
+    const sp = document.createElement("span");
+    sp.className = k ? "keyok" : "keybad";
+    sp.textContent = k ? "· connected as " + k.u + (k.bad ? " (expired: click Connect ShareChat again)" : "") : "· not connected";
+    $("scConnect").textContent = k && !k.bad ? "Reconnect" : "Connect ShareChat";
+    $("scConnect").className = k && !k.bad ? "ghost" : "primary";
+    if (k && k.bad) sp.className = "keybad";
+    $("scKeyState").appendChild(sp);
+    $("scKeyDel").hidden = !k;
+    $("scKey").value = "";
+  }
+  function needKey(){ $("scBox").open = true; const m2=$("msg2"); show(m2,"warn","ShareChat posts need a ShareChat connection first: click Connect ShareChat in the box below (one click on Master Tool)."); $("scBox").scrollIntoView({behavior:"smooth",block:"center"}); $("scConnect").focus(); }
+  $("scKeySave").onclick = () => {
+    const raw = $("scKey").value.trim().replace(/^PGKEY:/,"");
+    let k = null; try{ k = JSON.parse(atob(raw)); }catch(e){}
+    if (!k || !k.t || !k.u || !k.r){ show($("msg2"),"err","That key doesn't look right. On Master Tool, click the ⭐ Copy ShareChat key bookmark again and paste it here."); return; }
+    scSaveKey(k, "as " + k.u);
+  };
+  $("scKey").addEventListener("keydown", e => { if (e.key === "Enter") $("scKeySave").click(); });
+  $("scKeyDel").onclick = () => { try{ localStorage.removeItem("svd.sckey"); }catch(e){} scKeyUI(); };
+
+  // file-name pattern
+  const scState = (() => { try{ return JSON.parse(localStorage.getItem("svd.sc")||"{}")||{}; }catch(e){ return {}; } })();
+  $("scName").value = scState.name || SC_PRESETS[0][0];
+  $("scVer").value = scState.ver || "video";
+  function scSave(){ try{ localStorage.setItem("svd.sc", JSON.stringify({ name:$("scName").value, ver:$("scVer").value })); }catch(e){} }
+  function scPresetsUI(){
+    const box = $("scPre"); box.innerHTML = "";
+    SC_PRESETS.forEach(([pat, label]) => {
+      const b = document.createElement("button"); b.type = "button"; b.className = "ghost";
+      b.textContent = label; b.title = pat; b.setAttribute("aria-pressed", $("scName").value === pat);
+      b.onclick = () => { $("scName").value = pat; scSave(); scPresetsUI(); scPreview(); };
+      box.appendChild(b);
+    });
+  }
+  const seg = t => String(t||"").replace(/[\/\\:*?"<>|\u0000-\u001f]+/g," ").replace(/\s+/g," ").trim().slice(0,80);
+  function scPath(it, lang, ext, flat){
+    const vals = { sheet: sheetName || "Sheet", tab: it.tab || "", row: it.rowNum != null ? it.rowNum : String(it.row||"").replace(/^R/,""), postId: it.id,
+                   name: String(it.title || "").replace(/\s*·\s*/g, "_"), lang: it.lang || lang || "", category: it.cat || "" };
+    const pat = $("scName").value.trim() || "{postId}";
+    let parts = pat.split("/").map(p => seg(p.replace(/\{(\w+)\}/g, (m, k) => vals[k] != null ? seg(vals[k]) : m))
+      .replace(/^[_\-. ]+|[_\-. ]+$/g,"").replace(/([_\-])\1+/g,"$1").replace(/_[_\-]+/g,"_")).filter(Boolean);
+    if (!parts.length) parts = [it.id];
+    let file = parts.pop(); if (!file.includes(it.id)) file = file || it.id;
+    return flat ? { dirs: [], file: [...parts, file].join(" - ") + "." + ext } : { dirs: parts, file: file + "." + ext };
+  }
+  function scPreview(){
+    const it = items.find(i => i.kind==="sc") || { id:"3675495327", tab:"Top posts", rowNum:4, title:"Hindi · All", lang:"Hindi", cat:"All" };
+    const folders = $("autoSort").checked && "showDirectoryPicker" in window;
+    const p = scPath(it, "Hindi", "mp4", !folders);
+    $("scPrev").textContent = "Example: " + (folders ? "Downloads/" : "") + [...p.dirs, p.file].join("/");
+  }
+  $("scName").addEventListener("input", () => { scSave(); scPresetsUI(); scPreview(); });
+  $("scVer").addEventListener("change", scSave);
+  $("autoSort").addEventListener("change", scPreview);
+  function scSummary(){
+    const n = items.filter(i=>i.kind==="sc").length, ok = items.filter(i=>i.kind==="sc"&&i.ok).length;
+    $("scSum").textContent = n ? "· " + n + " in this list" + (ok ? ", " + ok + " saved" : "") : "";
+    if (n && !scState.opened){ $("scBox").open = true; scState.opened = true; }
+    scPreview();
+  }
+
+  // one post: look it up in Master Tool, fetch the video, save it with its new name
+  class ScAuth extends Error {}
+  const val = (p, f) => p && p[f] ? (p[f].S ?? p[f].N ?? "") : "";
+  async function scLookup(id){
+    const k = scKey();
+    const r = await fetch(SC_API, { method:"POST", credentials:"omit", headers:{ "Content-Type":"application/json" },
+      body: JSON.stringify({ action:"getPostById", params:{ postId:String(id), reviewerName:k.u, reviewerId:String(k.r) }, access_token:k.t }) });
+    if (r.status === 401 || r.status === 403) throw new ScAuth("key");
+    let j = null; try{ j = await r.json(); }catch(e){}
+    if (j && (j.statusCode === 401 || j.statusCode === 403)) throw new ScAuth("key");
+    if (!r.ok) throw new Error("ShareChat answered " + r.status);
+    if (!j || !j.response || typeof j.response !== "object" || !j.response.id) throw new Error("Post not found");
+    return j.response;
+  }
+  async function exists2(dir, name){ try{ const f = await (await dir.getFileHandle(name)).getFile(); return f.size > 0; }catch(e){ return false; } }
+  async function scGrab(it, root){
+    it.busy = true; it.msg = "working…"; it.ok = false; render();
+    const want = $("scVer").value || "video";
+    try{
+      let p = null, lastErr = "";
+      for (let t = 1; t <= 3 && !p; t++){
+        try{ p = await scLookup(it.id); }
+        catch(e){ if (e instanceof ScAuth) throw e; lastErr = e.message; if (/not found/i.test(e.message)) break; await new Promise(r=>setTimeout(r, 700*t*t)); }
+      }
+      if (!p) throw new Error(lastErr || "Lookup failed");
+      const lang = val(p, "lang"), type = val(p, "type");
+      const fields = [want, "video", "attributedVideoUrl", "compressedVideoUrl"].filter((f,i,a)=>a.indexOf(f)===i);
+      if (type !== "video") fields.push("image");
+      const urls = fields.map(f => [f, val(p, f)]).filter(x => /^https?:\/\//.test(x[1]));
+      if (!urls.length) throw new Error("No video in this post");
+      // already saved? (folder mode only)
+      const probe = scPath(it, lang, "mp4", !root);
+      let dir = null;
+      if (root){ dir = root; for (const d of probe.dirs) dir = await dir.getDirectoryHandle(d, { create:true }); if (await exists2(dir, probe.file)){ it.ok = true; it.msg = "already there"; it.file = [...probe.dirs, probe.file].join("/"); return; } }
+      let blob = null, used = "", err = "";
+      for (const [f, u] of urls){
+        for (let t = 1; t <= 2 && !blob; t++){
+          try{ const r = await fetch(u); if (!r.ok){ err = "video HTTP " + r.status; break; } const b = await r.blob(); if (!b.size || !/^(video|image)\//i.test(b.type||"")){ err = "not a video file"; break; } blob = b; used = f; }
+          catch(e){ err = e.message; await new Promise(r=>setTimeout(r, 1000*t)); }
+        }
+        if (blob) break;
+      }
+      if (!blob) throw new Error(err || "Download failed");
+      const ext = /^image\//i.test(blob.type) ? (blob.type.split("/")[1]||"jpg").replace("jpeg","jpg").replace(/[^a-z0-9]/gi,"") : "mp4";
+      const path = scPath(it, lang, ext, !root);
+      if (root){
+        const fh = await dir.getFileHandle(path.file, { create:true }); const w = await fh.createWritable(); await w.write(blob); await w.close();
+      } else {
+        const a = document.createElement("a"), href = URL.createObjectURL(blob); a.href = href; a.download = path.file; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(href), 120000); await new Promise(r=>setTimeout(r, 400));
+      }
+      it.ok = true; it.done = true; it.sel = false; it.file = [...path.dirs, path.file].join("/");
+      it.msg = (blob.size/1048576).toFixed(1) + " MB" + (used !== want && used !== "image" ? " · " + ({video:"original",attributedVideoUrl:"watermarked",compressedVideoUrl:"compressed"})[used] + " (yours wasn't available)" : "");
+      if (!it.lang && lang) it.lang = lang;
+    }catch(e){
+      it.ok = false;
+      if (e instanceof ScAuth){ it.msg = "key expired"; const k = scKey(); if (k){ k.bad = true; try{ localStorage.setItem("svd.sckey", JSON.stringify(k)); }catch(_){} } throw e; }
+      it.msg = e.message;
+    }finally{ it.busy = false; }
+  }
+  async function scRun(list, root){
+    const k = scKey(); if (k && k.bad){ delete k.bad; try{ localStorage.setItem("svd.sckey", JSON.stringify(k)); }catch(e){} }
+    let i = 0, stop = false, done = 0; const t0 = Date.now();
+    const lbl = () => { const left = list.length - done; const rate = done ? (Date.now()-t0)/done : 0;
+      $("barLbl").textContent = "ShareChat: " + done + " of " + list.length + " done" + (done > 3 && left ? " · ~" + Math.ceil(rate*left/60000) + " min left" : "") + ". Keep this tab open."; };
+    lbl();
+    const worker = async () => {
+      while (!stop && i < list.length){
+        const it = list[i++];
+        try{ await scGrab(it, root); }
+        catch(e){ if (e instanceof ScAuth && !stop){ stop = true; scKeyUI(); needKey(); show($("msg2"),"err","Your ShareChat connection expired. Click Connect ShareChat (one click on Master Tool), then Download selected again: saved videos are skipped."); } }
+        done++; lbl(); render();
+      }
+    };
+    await Promise.all(Array.from({ length: 4 }, worker));
+    const ok = list.filter(x=>x.ok).length, bad = list.length - ok;
+    if (!stop) show($("msg2"), bad ? "warn" : "info", "ShareChat: " + ok + " saved" + (bad ? ", " + bad + " not saved (see the red notes; tick them and click Download selected to retry)" : "") + (root ? " into “" + (root.name || "your folder") + "”." : " to your Downloads."));
+  }
+  scKeyUI(); scPresetsUI(); scPreview();
 
   // restore the last list (ticks, started rows, blocks) after a refresh
   if (Array.isArray(saved.items) && saved.items.length){

@@ -1,9 +1,10 @@
 {
-  "version": "1.9.0",
-  "title": "Videos land in tab folders",
+  "version": "2.1.0",
+  "title": "ShareChat post IDs download too",
   "notes": [
-    "Download selected now puts each video in a folder for its tab (sheet name, then one folder per tab)",
-    "Pick your Downloads folder once when you start; videos are moved as they finish",
-    "No sign-in needed. Untick Put videos in tab folders to download as before"
+    "Sheets with a Post ID column (or sharechat.com/post links) now download the ShareChat videos, next to your Drive links",
+    "Connect ShareChat: one click on Master Tool, no copy-paste. Stays connected in this browser",
+    "Choose how files are named and foldered: Sheet › Tab, Language, Post ID only, or your own pattern",
+    "Pick Original, Watermarked or Compressed. Already-saved videos are skipped on the next run"
   ]
 }
