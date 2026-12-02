@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
 <link rel="apple-touch-icon" href="icon-192.png">
-<script>window.APP_VERSION = "2.1.0";</script>
+<script>window.APP_VERSION = "2.0.0";</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -480,24 +480,13 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
     <details class="scbox" id="scBox">
       <summary>ShareChat post IDs <span class="hint" id="scSum"></span></summary>
       <div class="field">
-        <label>ShareChat connection <span class="hint" id="scKeyState"></span></label>
-        <div class="row" style="gap:8px;align-items:center">
-          <button class="primary" id="scConnect" type="button">Connect ShareChat</button>
-          <button class="ghost" id="scKeyDel" type="button" hidden>Disconnect</button>
-          <span class="hint" id="scConnMsg"></span>
+        <label for="scKey">ShareChat key <span class="hint" id="scKeyState"></span></label>
+        <div class="row" style="flex-wrap:nowrap;gap:8px">
+          <input id="scKey" type="password" placeholder="Paste the key (starts with PGKEY:)" autocomplete="off" style="flex:1">
+          <button class="ghost" id="scKeySave" type="button">Save key</button>
+          <button class="ghost" id="scKeyDel" type="button" hidden>Remove</button>
         </div>
-        <ol class="hint" id="scHow" style="margin:4px 0 0;padding-left:18px;line-height:1.7">
-          <li><b>Once per computer:</b> press <kbd>Ctrl/Cmd + Shift + B</kbd> to show the bookmarks bar, then drag <a class="bmk" id="scBmk" href="#" title="Drag me to your bookmarks bar">⭐ Connect ShareChat</a> onto it.</li>
-          <li>Click <b>Connect ShareChat</b>. Master Tool opens in a small window (log in if it asks).</li>
-          <li>In that window, click the <b>⭐ Connect ShareChat</b> bookmark. Done: it connects and closes by itself.</li>
-        </ol>
-        <details style="margin-top:4px"><summary class="hint">Paste a key instead</summary>
-          <div class="row" style="flex-wrap:nowrap;gap:8px;margin-top:6px">
-            <input id="scKey" type="password" placeholder="PGKEY:…" autocomplete="off" style="flex:1">
-            <button class="ghost" id="scKeySave" type="button">Save key</button>
-          </div>
-        </details>
-        <span class="hint">The connection uses your own Master Tool login and is saved only in this browser. When Master Tool logs you out, click Connect ShareChat again.</span>
+        <span class="hint">Get it once: drag <a class="bmk" id="scBmk" href="#" title="Drag me to your bookmarks bar">⭐ Copy ShareChat key</a> to your bookmarks bar. Then open <a href="https://master.sharechat.com/posts/grabPost" target="_blank" rel="noopener">Master Tool</a> (logged in), click that bookmark and paste here. The key is saved only in this browser and works like your Master Tool login, so don't share it. When Master Tool logs you out, get a new one.</span>
       </div>
       <div class="row">
         <div class="field" style="flex:0 1 240px">
@@ -1022,39 +1011,9 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
     ["{postId}_{lang}_{category}", "One folder"],
     ["{postId}", "Post ID only"],
   ];
-  const SC_ORIGIN = "https://master.sharechat.com";
-  // Bookmark run on Master Tool: hands the login over to this page by window message (never via the address bar).
-  // Opened from "Connect ShareChat": answers the waiting tool window and closes. Clicked on its own: opens the tool and hands over there.
-  const SC_BMK = "javascript:(()=>{const T='__TOOL__',P='__PATH__';if(location.host!=='master.sharechat.com'){alert('Click this bookmark on Master Tool (master.sharechat.com).');return}let s={};try{s=JSON.parse(localStorage.getItem('vuexState')||'{}')}catch(e){}if(!s.ACCESS_TOKEN){alert('Log in to Master Tool first, then click the bookmark again.');return}const k={type:'svd-key',u:s.USERNAME,r:String(s.BOT_USER),t:s.ACCESS_TOKEN};let ok=false;addEventListener('message',e=>{if(e.origin!==T||!e.data)return;if(e.data.type==='svd-ready'){e.source.postMessage(k,T)}if(e.data.type==='svd-got'&&!ok){ok=true;document.title='Connected';if(window.opener&&!window.opener.closed){alert('ShareChat connected. This window will close.');window.close()}else alert('ShareChat connected. Go back to Sheet Source Downloader.')}});if(window.opener){try{window.opener.postMessage({type:'svd-hello'},T)}catch(e){}}setTimeout(()=>{if(!ok)window.open(T+P+'\\x23connect','_blank')},1500)})()".replace("__TOOL__", location.origin.indexOf("github.io") > 0 ? location.origin : "https://sheet-source-downloader-sharechat.github.io").replace("__PATH__", location.origin.indexOf("github.io") > 0 ? location.pathname.replace(/[^\/]*$/, "") : "/sheet-video-downloader/");
+  const SC_BMK = "javascript:(()=>{if(location.host!=='master.sharechat.com'){alert('Open master.sharechat.com (logged in), then click this bookmark again.');return}let s={};try{s=JSON.parse(localStorage.getItem('vuexState')||'{}')}catch(e){}if(!s.ACCESS_TOKEN){alert('Log in to Master Tool first.');return}const k='PGKEY:'+btoa(JSON.stringify({u:s.USERNAME,r:String(s.BOT_USER),t:s.ACCESS_TOKEN}));navigator.clipboard.writeText(k).then(()=>alert('ShareChat key copied. Paste it in Sheet Source Downloader.'),()=>prompt('Copy this key:',k))})()";
   $("scBmk").href = SC_BMK;
-  $("scBmk").onclick = e => { e.preventDefault(); alert("Drag this button up to your bookmarks bar (don't click it here). Show the bar with Ctrl/Cmd + Shift + B."); };
-
-  // receive the key from the Master Tool window
-  function scSaveKey(k, how){
-    try{ localStorage.setItem("svd.sckey", JSON.stringify({u:k.u, r:String(k.r), t:k.t})); }catch(e){}
-    scKeyUI(); hide($("msg2"));
-    $("scConnMsg").textContent = "✓ Connected" + (how ? " " + how : "");
-    try{ localStorage.setItem("svd.bmkok", "1"); }catch(e){} scHowUI();
-    render();
-  }
-  window.addEventListener("message", e => {
-    if (e.origin !== SC_ORIGIN || !e.data) return;
-    if (e.data.type === "svd-hello"){ e.source.postMessage({type:"svd-ready"}, SC_ORIGIN); return; }
-    if (e.data.type === "svd-key" && e.data.t && e.data.u){ scSaveKey(e.data, "as " + e.data.u); e.source.postMessage({type:"svd-got"}, SC_ORIGIN); }
-  });
-  // opened by the bookmark from a Master Tool tab: ask that tab for the key
-  if (window.opener && location.hash === "#connect"){
-    try{ window.opener.postMessage({type:"svd-ready"}, SC_ORIGIN); }catch(e){}
-    history.replaceState(null, "", location.pathname + location.search);
-  }
-  let scWin = null;
-  $("scConnect").onclick = () => {
-    scWin = window.open(SC_ORIGIN + "/posts/grabPost", "svd-sharechat", "width=980,height=720");
-    $("scConnMsg").textContent = scWin ? "Now click the ⭐ Connect ShareChat bookmark in the Master Tool window…" : "Your browser blocked the window. Allow pop-ups for this page and click again.";
-    $("scBox").open = true;
-  };
-  function scHowUI(){ let seen = false; try{ seen = localStorage.getItem("svd.bmkok") === "1"; }catch(e){} $("scHow").querySelector("li").style.display = seen ? "none" : ""; }
-  scHowUI();
+  $("scBmk").onclick = e => { e.preventDefault(); alert("Drag this button to your bookmarks bar (don't click it here). Then click it while you're on Master Tool."); };
 
   function scKey(){ try{ const k = JSON.parse(localStorage.getItem("svd.sckey")||"null"); return k && k.t ? k : null; }catch(e){ return null; } }
   function scKeyUI(){
@@ -1062,20 +1021,19 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
     $("scKeyState").innerHTML = "";
     const sp = document.createElement("span");
     sp.className = k ? "keyok" : "keybad";
-    sp.textContent = k ? "· connected as " + k.u + (k.bad ? " (expired: click Connect ShareChat again)" : "") : "· not connected";
-    $("scConnect").textContent = k && !k.bad ? "Reconnect" : "Connect ShareChat";
-    $("scConnect").className = k && !k.bad ? "ghost" : "primary";
+    sp.textContent = k ? "· connected as " + k.u + (k.bad ? " (expired? paste a new key)" : "") : "· not connected";
     if (k && k.bad) sp.className = "keybad";
     $("scKeyState").appendChild(sp);
     $("scKeyDel").hidden = !k;
     $("scKey").value = "";
   }
-  function needKey(){ $("scBox").open = true; const m2=$("msg2"); show(m2,"warn","ShareChat posts need a ShareChat connection first: click Connect ShareChat in the box below (one click on Master Tool)."); $("scBox").scrollIntoView({behavior:"smooth",block:"center"}); $("scConnect").focus(); }
+  function needKey(){ $("scBox").open = true; $("scKey").focus(); const m2=$("msg2"); show(m2,"warn","ShareChat posts need your ShareChat key first: see the ShareChat post IDs box below."); $("scBox").scrollIntoView({behavior:"smooth",block:"center"}); }
   $("scKeySave").onclick = () => {
     const raw = $("scKey").value.trim().replace(/^PGKEY:/,"");
     let k = null; try{ k = JSON.parse(atob(raw)); }catch(e){}
     if (!k || !k.t || !k.u || !k.r){ show($("msg2"),"err","That key doesn't look right. On Master Tool, click the ⭐ Copy ShareChat key bookmark again and paste it here."); return; }
-    scSaveKey(k, "as " + k.u);
+    try{ localStorage.setItem("svd.sckey", JSON.stringify({u:k.u, r:String(k.r), t:k.t})); }catch(e){}
+    scKeyUI(); hide($("msg2")); render();
   };
   $("scKey").addEventListener("keydown", e => { if (e.key === "Enter") $("scKeySave").click(); });
   $("scKeyDel").onclick = () => { try{ localStorage.removeItem("svd.sckey"); }catch(e){} scKeyUI(); };
@@ -1191,7 +1149,7 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
       while (!stop && i < list.length){
         const it = list[i++];
         try{ await scGrab(it, root); }
-        catch(e){ if (e instanceof ScAuth && !stop){ stop = true; scKeyUI(); needKey(); show($("msg2"),"err","Your ShareChat connection expired. Click Connect ShareChat (one click on Master Tool), then Download selected again: saved videos are skipped."); } }
+        catch(e){ if (e instanceof ScAuth && !stop){ stop = true; scKeyUI(); needKey(); show($("msg2"),"err","Your ShareChat key has expired. Get a new one from Master Tool (⭐ bookmark), paste it, then click Download selected again: saved videos are skipped."); } }
         done++; lbl(); render();
       }
     };
