@@ -1,9 +1,9 @@
 {
-  "version": "1.8.0",
-  "title": "Several tabs in one run",
+  "version": "1.9.0",
+  "title": "Videos land in tab folders",
   "notes": [
-    "Upload a sheet file and tick the tabs you want, or untick the ones you don't",
-    "Leave the row boxes empty to get every row of every ticked tab",
-    "Results are grouped by tab, and each tab can be ticked or unticked in one click"
+    "Download selected now puts each video in a folder for its tab (sheet name, then one folder per tab)",
+    "Pick your Downloads folder once when you start; videos are moved as they finish",
+    "No sign-in needed. Untick Put videos in tab folders to download as before"
   ]
 }

@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
 <link rel="apple-touch-icon" href="icon-192.png">
-<script>window.APP_VERSION = "1.8.0";</script>
+<script>window.APP_VERSION = "1.9.0";</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -50,6 +50,8 @@ label{font-size:.82rem;font-weight:600;color:var(--soft)}
 .row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
 #paneFile .field,#paneLink .field{flex:none}
 .tabpick{display:flex;flex-wrap:wrap;gap:8px}
+.autosort{display:inline-flex;align-items:center;gap:8px;font-size:.85rem;font-weight:500;color:var(--soft);cursor:pointer;white-space:nowrap}
+.autosort input{width:16px;height:16px;margin:0;accent-color:var(--accent)}
 .tabpick label{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border:1px solid var(--line);border-radius:999px;cursor:pointer;font-size:.9rem;font-weight:500;color:var(--soft);background:color-mix(in srgb,var(--surface) 88%,transparent);transition:border-color .15s,background .15s}
 .tabpick label.on{border-color:var(--accent);background:var(--accent-soft);color:var(--fg)}
 .tabpick label:focus-within{outline:2px solid var(--accent);outline-offset:2px}
@@ -459,6 +461,7 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
     <span class="hint">With an uploaded file, leave everything empty to get <b>every row of every ticked tab</b>. To narrow it down, pick a block with <b>From</b> and <b>To</b> (blank To means the last row), or type exact rows like <code>3-5, 18</code> (exact rows win). Add a word such as your name to keep only rows where it appears; case doesn't matter. With a sheet link, enter a To row.</span>
     <div class="row"><button id="findBtn" class="primary">Find videos</button></div>
     <div id="msg2" hidden></div>
+    <div class="msg info" id="sortNote" hidden></div>
   </section>
 
   <section class="step">
@@ -483,6 +486,8 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
   <div class="in">
     <span class="lbl" id="barLbl"></span>
     <button id="copyBtn" class="ghost">Copy all links</button>
+    <label class="autosort" id="autoWrap" hidden><input type="checkbox" id="autoSort" checked> Put videos in tab folders</label>
+    <button id="sortBtn" class="ghost" hidden>Sort into tab folders</button>
     <button id="allBtn" class="primary">Download selected</button>
   </div>
 </div>
@@ -491,7 +496,7 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
 <script>
 (function(){
   const $ = id => document.getElementById(id);
-  let mode = "link", wb = null, items = [];
+  let mode = "link", wb = null, items = [], sheetName = "";
   const store = { get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}} };
   $("sheetUrl").value = store.get("svd.url") || "";
   $("rows").value = store.get("svd.rows") || "";
@@ -552,6 +557,7 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
     r.onload = () => {
       try{
         wb = XLSX.read(new Uint8Array(r.result), { type:"array", cellFormula:true });
+        sheetName = f.name.replace(/\.[^.]+$/, "");
         const sel = $("tab"); sel.innerHTML = "";
         wb.SheetNames.forEach(n => { const o=document.createElement("option"); o.value=o.textContent=n; sel.appendChild(o); });
         let keep = []; try{ keep = JSON.parse(localStorage.getItem("svd.tabs")||"[]"); }catch(e){}
@@ -587,7 +593,7 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
   if (saved.mode === "file") setMode("file");
   function saveState(){
     const form = {}; FORM.forEach(k => form[k] = $(k).value);
-    const st = { form, mode, items, blocks, msg2: $("msg2").hidden ? null : { cls: $("msg2").className, text: $("msg2").textContent } };
+    const st = { form, mode, items, blocks, sheetName, msg2: $("msg2").hidden ? null : { cls: $("msg2").className, text: $("msg2").textContent } };
     try{ localStorage.setItem("svd.state", JSON.stringify(st)); }catch(e){}
   }
   FORM.forEach(k => { $(k).addEventListener("input", saveState); $(k).addEventListener("change", saveState); });
@@ -631,6 +637,8 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
   }
   function shortUrl(url){ try{ const u=new URL(url); const s=u.hostname.replace(/^www\./,"")+u.pathname; return s.length>70?s.slice(0,67)+"…":s; }catch(e){ return url; } }
 
+  // text cells of a row (ad names etc.), kept so downloads can be matched to their tab later
+  function keysOf(cols){ return Object.values(cols||{}).map(v=>String(v||"").trim()).filter(v=>v.length>=6 && !/^https?:/i.test(v)).slice(0,12); }
   function addRow(rowLabel, cellsUrls, label, cols, rowNum, tab){
     const needle=$("match").value.trim().toLowerCase(), mcol=$("matchCol").value;
     if (needle){
@@ -638,7 +646,7 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
       if (hay.toLowerCase().indexOf(needle)===-1) return;
     }
     const seen = new Set();
-    for (const u of cellsUrls){ if (seen.has(u)) continue; seen.add(u); items.push({row:rowLabel,rowNum:rowNum,tab:tab,url:u,title:label,...classify(u),done:false,sel:true}); }
+    for (const u of cellsUrls){ if (seen.has(u)) continue; seen.add(u); items.push({row:rowLabel,rowNum:rowNum,tab:tab,cols:keysOf(cols),url:u,title:label,...classify(u),done:false,sel:true}); }
   }
 
   // ----- row blocks -----
@@ -710,7 +718,7 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
         found.push(...urlsInText(cell.w ?? cell.v));
         if (found.length) urls.push(...found); else if (!label && cell.v!=null && String(cell.v).trim()) label=String(cell.w ?? cell.v).trim().slice(0,80);
       }
-      addRow("R"+r, urls, label, cols, r, tabs.length>1 ? tabName : undefined);
+      addRow("R"+r, urls, label, cols, r, tabName);
     }
     }
     return "";
@@ -851,11 +859,16 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
       $("allBtn").textContent = "Download selected ("+selCount+")";
     }
     $("allBtn").disabled = running || !selCount;
+    $("sortBtn").hidden = $("autoWrap").hidden = !("showDirectoryPicker" in window) || !items.some(i=>i.tab);
   }
 
   let running = false;
   $("allBtn").addEventListener("click", async () => {
     const queue = dlable().filter(i=>i.sel); if (!queue.length) return;
+    if ($("autoSort").checked && "showDirectoryPicker" in window && queue.some(i=>i.tab)){
+      try{ const root = await window.showDirectoryPicker({ id:"svd-downloads", mode:"readwrite", startIn:"downloads" }); startAutoSort(root); }
+      catch(e){ /* cancelled: download without sorting */ }
+    }
     running = true; render();
     const frames=$("frames");
     for (let n=0;n<queue.length;n++){
@@ -877,10 +890,97 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
 
   // restore the last list (ticks, started rows, blocks) after a refresh
   if (Array.isArray(saved.items) && saved.items.length){
-    items = saved.items; blocks = Array.isArray(saved.blocks) ? saved.blocks : [];
+    items = saved.items; blocks = Array.isArray(saved.blocks) ? saved.blocks : []; sheetName = saved.sheetName || "";
     if (saved.msg2 && saved.msg2.text){ const m2=$("msg2"); m2.hidden=false; m2.className=saved.msg2.cls||"msg info"; m2.textContent=saved.msg2.text; }
     render();
   }
+
+  // ----- Sort downloaded files into one folder per tab (no sign-in: works on the files already in Downloads) -----
+  const norm = t => String(t||"").toLowerCase().replace(/\.(mp4|mov|m4v|mkv|webm|avi|mxf|wmv|3gp)$/i,"").replace(/\s*\(\d+\)$/,"").replace(/[^a-z0-9]+/g,"");
+  const safe = t => String(t||"").replace(/[\/\\:*?"<>|]+/g,"-").replace(/\s+/g," ").trim().slice(0,120) || "Tab";
+  function matchFiles(names){
+    const keys = new Map();   // normalized cell text -> set of tabs
+    items.forEach(it => { if (!it.tab) return; (it.cols||[]).concat(it.title?[it.title]:[]).forEach(k => { const n=norm(k); if (n.length<8) return; if(!keys.has(n)) keys.set(n,new Set()); keys.get(n).add(it.tab); }); });
+    const klist = [...keys.keys()].sort((a,b)=>b.length-a.length);
+    const plan = [], miss = [];
+    for (const name of names){
+      const n = norm(name); if (n.length<8){ miss.push(name); continue; }
+      let k = keys.has(n) ? n : klist.find(k => k.length>=12 && (n.startsWith(k) || k.startsWith(n)));
+      if (k) plan.push({ name, tabs:[...keys.get(k)] }); else miss.push(name);
+    }
+    return { plan, miss };
+  }
+  window.__svdMatch = matchFiles;
+  async function exists(dir, name){ try{ await dir.getFileHandle(name); return true; }catch(e){ return false; } }
+  async function freeName(dir, name){ if (!(await exists(dir,name))) return name; const d=name.lastIndexOf("."), b=d>0?name.slice(0,d):name, e=d>0?name.slice(d):""; for(let k=2;k<999;k++){ const t=b+" ("+k+")"+e; if(!(await exists(dir,t))) return t; } return name; }
+  async function copyInto(src, dir, name){ const f=await src.getFile(); const out=await (await dir.getFileHandle(await freeName(dir,name),{create:true})).createWritable(); await f.stream().pipeTo(out); }
+  async function movePlan(root, plan, step){
+    let done=0, fail=0;
+    const base = await root.getDirectoryHandle(safe(sheetName || "Sheet videos"), { create:true });
+    for (const p of plan){
+      if (step) step(done+fail+1);
+      try{
+        const src = await root.getFileHandle(p.name);
+        const dirs = []; for (const t of p.tabs) dirs.push(await base.getDirectoryHandle(safe(t), { create:true }));
+        for (let i=1;i<dirs.length;i++) await copyInto(src, dirs[i], p.name);   // same video in more than one tab
+        let moved=false;
+        if (src.move){ try{ const nm=await freeName(dirs[0],p.name); await src.move(dirs[0], nm); moved=true; }catch(e){} }
+        if (!moved){ await copyInto(src, dirs[0], p.name); await root.removeEntry(p.name); }
+        done++;
+      }catch(e){ fail++; }
+    }
+    return { done, fail };
+  }
+  async function listFiles(root){
+    const files=[], partial=[];
+    for await (const [name, h] of root.entries()){ if (h.kind!=="file") continue; (/\.(crdownload|tmp|part|download)$/i.test(name) ? partial : files).push(name); }
+    return { files, partial };
+  }
+  // automatic mode: while downloads run, finished videos are moved into their tab folder every few seconds
+  let auto = null;
+  function startAutoSort(root){
+    if (auto) clearInterval(auto.timer);
+    auto = { root, moved:0, idle:0, busy:false };
+    const tick = async () => {
+      if (auto.busy) return; auto.busy = true;
+      try{
+        const { files, partial } = await listFiles(root);
+        const { plan } = matchFiles(files);
+        if (plan.length){ const r = await movePlan(root, plan); auto.moved += r.done; auto.idle = 0; }
+        else auto.idle = (!running && !partial.length) ? auto.idle+1 : 0;
+        $("sortNote").hidden = false;
+        $("sortNote").textContent = "Auto-sort is on: "+auto.moved+" video"+(auto.moved===1?"":"s")+" moved into “"+root.name+" › "+safe(sheetName||"Sheet videos")+"”, one folder per tab."+(running||partial.length ? " Keep this tab open while downloads finish." : "");
+        if (auto.idle >= 20){ clearInterval(auto.timer); $("sortNote").textContent += " Done."; auto = null; return; }   // ~2 min with nothing left to do
+      }catch(e){}
+      if (auto) auto.busy = false;
+    };
+    auto.timer = setInterval(tick, 6000); tick();
+  }
+  $("sortBtn").addEventListener("click", async () => {
+    const m2=$("msg2");
+    let root;
+    try{ root = await window.showDirectoryPicker({ id:"svd-downloads", mode:"readwrite", startIn:"downloads" }); }
+    catch(e){ if (e && e.name!=="AbortError") show(m2,"err","Couldn't open that folder. Pick your Downloads folder and click Allow."); return; }
+    const files = [];
+    for await (const [name, h] of root.entries()){ if (h.kind==="file" && !/\.(crdownload|tmp|part|download)$/i.test(name)) files.push(name); }
+    const { plan, miss } = matchFiles(files);
+    const top = safe(sheetName || "Sheet videos");
+    m2.hidden=false; m2.className="msg "+(plan.length?"info":"warn"); m2.textContent="";
+    if (!plan.length){ m2.textContent = "None of the "+files.length+" files in “"+root.name+"” match an Ad name in the sheet. Pick the folder the videos downloaded to (usually Downloads), and wait until they finish downloading."; return; }
+    const tabsN = new Set(plan.flatMap(p=>p.tabs)).size;
+    const b=document.createElement("b"); b.textContent = "Ready to move "+plan.length+" video"+(plan.length===1?"":"s")+" into “"+top+"” with "+tabsN+" tab folder"+(tabsN===1?"":"s")+". ";
+    m2.append(b, document.createTextNode(miss.length ? miss.length+" other file"+(miss.length===1?"":"s")+" in “"+root.name+"” don't match the sheet and will stay where they are. " : ""));
+    const go=document.createElement("button"); go.className="primary"; go.style.cssText="margin-left:8px;padding:5px 14px;font-size:.8rem"; go.textContent="Move now";
+    const no=document.createElement("button"); no.className="ghost"; no.style.cssText="margin-left:6px;padding:5px 14px;font-size:.8rem"; no.textContent="Cancel";
+    no.onclick=()=>{ hide(m2); };
+    go.onclick=async()=>{
+      go.disabled=no.disabled=true;
+      const { done, fail } = await movePlan(root, plan, (k)=>{ go.textContent="Moving "+k+" of "+plan.length+"…"; });
+      m2.className="msg "+(fail?"warn":"info");
+      m2.textContent="Moved "+done+" video"+(done===1?"":"s")+" into “"+root.name+" › "+top+"”, one folder per tab."+(fail?" "+fail+" couldn't be moved (still downloading, or open in another app). Click Sort into tab folders again for those.":"");
+    };
+    m2.append(go,no);
+  });
 
   $("copyBtn").addEventListener("click", async () => {
     const text = dlable().map(i=>i.href).join("\n"), btn=$("copyBtn");
