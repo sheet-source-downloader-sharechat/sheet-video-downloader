@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
 <link rel="apple-touch-icon" href="icon-192.png">
-<script>window.APP_VERSION = "1.7.5";</script>
+<script>window.APP_VERSION = "1.8.0";</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -49,6 +49,12 @@ label{font-size:.82rem;font-weight:600;color:var(--soft)}
 .field{display:flex;flex-direction:column;gap:6px;min-width:0;flex:1 1 220px}
 .row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
 #paneFile .field,#paneLink .field{flex:none}
+.tabpick{display:flex;flex-wrap:wrap;gap:8px}
+.tabpick label{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border:1px solid var(--line);border-radius:999px;cursor:pointer;font-size:.9rem;font-weight:500;color:var(--soft);background:color-mix(in srgb,var(--surface) 88%,transparent);transition:border-color .15s,background .15s}
+.tabpick label.on{border-color:var(--accent);background:var(--accent-soft);color:var(--fg)}
+.tabpick label:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.tabpick input{width:16px;height:16px;margin:0;accent-color:var(--accent)}
+.tabpick .n{font-family:var(--f-mono);font-size:.72rem;color:var(--muted)}
 input,select{font:inherit;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:11px 14px;width:100%;min-width:0;transition:border-color .15s,box-shadow .15s}
 input::placeholder{color:var(--muted)}
 input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-ring)}
@@ -415,8 +421,10 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
       </label>
       <input id="fileIn" type="file" accept=".xlsx,.xls,.csv,.ods" hidden>
       <div class="field" id="tabField" hidden>
-        <label for="tab">Tab</label>
-        <select id="tab"></select>
+        <label>Tabs <span class="hint" id="tabCount"></span></label>
+        <div class="tabpick" id="tabPick" role="group" aria-label="Tabs to include"></div>
+        <div class="selbar"><button class="ghost" id="tabAll" type="button">All tabs</button><button class="ghost" id="tabNone" type="button">None</button><span class="hint">Tick the tabs you want. Find videos runs on every ticked tab in one go.</span></div>
+        <select id="tab" hidden aria-hidden="true"></select>
       </div>
     </div>
     <div id="msg1" hidden></div>
@@ -427,7 +435,7 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
     <div class="row">
       <div class="field" style="flex:0 1 120px">
         <label for="fromRow">From row</label>
-        <input id="fromRow" type="number" min="1" inputmode="numeric" placeholder="2">
+        <input id="fromRow" type="number" min="1" inputmode="numeric" placeholder="first">
       </div>
       <div class="field" style="flex:0 1 120px">
         <label for="toRow">To row</label>
@@ -448,7 +456,7 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
         <select id="matchCol"><option value="">Any column</option></select>
       </div>
     </div>
-    <span class="hint">Pick a block with <b>From</b> and <b>To</b>, or type exact rows like <code>3-5, 18</code> (exact rows win). Add a word such as your name to keep only rows where it appears; case doesn't matter. With a sheet link, enter a To row; with an uploaded file, leaving To blank means the last row.</span>
+    <span class="hint">With an uploaded file, leave everything empty to get <b>every row of every ticked tab</b>. To narrow it down, pick a block with <b>From</b> and <b>To</b> (blank To means the last row), or type exact rows like <code>3-5, 18</code> (exact rows win). Add a word such as your name to keep only rows where it appears; case doesn't matter. With a sheet link, enter a To row.</span>
     <div class="row"><button id="findBtn" class="primary">Find videos</button></div>
     <div id="msg2" hidden></div>
   </section>
@@ -510,6 +518,33 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
   drop.addEventListener("drop", e => { const f = e.dataTransfer.files[0]; if (f) readFile(f); });
   $("fileIn").addEventListener("change", e => { const f = e.target.files[0]; if (f) readFile(f); });
 
+  // ----- tab picker (several tabs in one run) -----
+  let tabSel = new Set();
+  function lastRowOf(n){ const ws = wb && wb.Sheets[n]; return ws && ws["!ref"] ? XLSX.utils.decode_range(ws["!ref"]).e.r+1 : 0; }
+  function selectedTabs(){ return wb ? wb.SheetNames.filter(n => tabSel.has(n)) : []; }
+  function buildTabs(){
+    const box = $("tabPick"); box.innerHTML = "";
+    wb.SheetNames.forEach(n => {
+      const lb = document.createElement("label"); lb.className = tabSel.has(n) ? "on" : "";
+      const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = tabSel.has(n);
+      cb.onchange = () => { cb.checked ? tabSel.add(n) : tabSel.delete(n); syncTabs(); };
+      const t = document.createElement("span"); t.textContent = n;
+      const c = document.createElement("span"); c.className = "n"; c.textContent = Math.max(0, lastRowOf(n)-1);
+      c.title = "Rows below the header";
+      lb.append(cb, t, c); box.appendChild(lb);
+    });
+    syncTabs();
+  }
+  function syncTabs(){
+    [...$("tabPick").children].forEach((lb,i) => { const on = tabSel.has(wb.SheetNames[i]); lb.className = on ? "on" : ""; lb.querySelector("input").checked = on; });
+    const sel = selectedTabs();
+    $("tabCount").textContent = "· " + sel.length + " of " + wb.SheetNames.length + " ticked";
+    if (sel.length){ $("tab").value = sel[0]; fillCols(); }
+    try{ localStorage.setItem("svd.tabs", JSON.stringify(sel)); }catch(e){}
+  }
+  $("tabAll").onclick = () => { if (!wb) return; wb.SheetNames.forEach(n => tabSel.add(n)); syncTabs(); };
+  $("tabNone").onclick = () => { if (!wb) return; tabSel.clear(); syncTabs(); };
+
   function readFile(f){
     const m1 = $("msg1"); hide(m1);
     if (typeof XLSX === "undefined"){ show(m1,"err","The sheet reader couldn't load. Check your internet connection and reload the page."); return; }
@@ -519,9 +554,12 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
         wb = XLSX.read(new Uint8Array(r.result), { type:"array", cellFormula:true });
         const sel = $("tab"); sel.innerHTML = "";
         wb.SheetNames.forEach(n => { const o=document.createElement("option"); o.value=o.textContent=n; sel.appendChild(o); });
-        fillCols();
+        let keep = []; try{ keep = JSON.parse(localStorage.getItem("svd.tabs")||"[]"); }catch(e){}
+        tabSel = new Set(keep.filter(n => wb.SheetNames.includes(n)));
+        if (!tabSel.size) wb.SheetNames.forEach(n => tabSel.add(n));
+        buildTabs();
         $("tabField").hidden = false;
-        show(m1,"info","Loaded “"+f.name+"” with "+wb.SheetNames.length+" tab"+(wb.SheetNames.length===1?"":"s")+". Pick the tab below.");
+        show(m1,"info","Loaded “"+f.name+"” with "+wb.SheetNames.length+" tab"+(wb.SheetNames.length===1?"":"s")+". Untick any tabs you don't need.");
       }catch(e){ show(m1,"err","Couldn't read that file. Download it from Google Sheets as .xlsx and try again."); }
     };
     r.readAsArrayBuffer(f);
@@ -593,14 +631,14 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
   }
   function shortUrl(url){ try{ const u=new URL(url); const s=u.hostname.replace(/^www\./,"")+u.pathname; return s.length>70?s.slice(0,67)+"…":s; }catch(e){ return url; } }
 
-  function addRow(rowLabel, cellsUrls, label, cols, rowNum){
+  function addRow(rowLabel, cellsUrls, label, cols, rowNum, tab){
     const needle=$("match").value.trim().toLowerCase(), mcol=$("matchCol").value;
     if (needle){
       const hay = mcol ? ((cols||{})[mcol]||"") : Object.values(cols||{}).join(" \u0001 ");
       if (hay.toLowerCase().indexOf(needle)===-1) return;
     }
     const seen = new Set();
-    for (const u of cellsUrls){ if (seen.has(u)) continue; seen.add(u); items.push({row:rowLabel,rowNum:rowNum,url:u,title:label,...classify(u),done:false,sel:true}); }
+    for (const u of cellsUrls){ if (seen.has(u)) continue; seen.add(u); items.push({row:rowLabel,rowNum:rowNum,tab:tab,url:u,title:label,...classify(u),done:false,sel:true}); }
   }
 
   // ----- row blocks -----
@@ -653,8 +691,11 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
   // ----- file mode -----
   function findFromFile(rows){
     if (!wb) throw {user:"Upload the sheet file first."};
-    const ws = wb.Sheets[$("tab").value];
-    if (!ws || !ws["!ref"]) throw {user:"That tab is empty."};
+    const tabs = selectedTabs();
+    if (!tabs.length) throw {user:"Tick at least one tab."};
+    for (const tabName of tabs){
+    const ws = wb.Sheets[tabName];
+    if (!ws || !ws["!ref"]) continue;
     const range = XLSX.utils.decode_range(ws["!ref"]);
     for (const r of rows){
       if (r-1 > range.e.r) continue;
@@ -669,7 +710,8 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
         found.push(...urlsInText(cell.w ?? cell.v));
         if (found.length) urls.push(...found); else if (!label && cell.v!=null && String(cell.v).trim()) label=String(cell.w ?? cell.v).trim().slice(0,80);
       }
-      addRow("R"+r, urls, label, cols, r);
+      addRow("R"+r, urls, label, cols, r, tabs.length>1 ? tabName : undefined);
+    }
     }
     return "";
   }
@@ -681,10 +723,11 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
       rows = parseRows($("rows").value);
       if (!rows || !rows.length){ show(m2,"err","Exact rows should look like 5-12 or 7, 9, 11."); return; }
     } else {
-      const f=parseInt($("fromRow").value,10), t=parseInt($("toRow").value,10), hasMatch=!!$("match").value.trim();
+      let f=parseInt($("fromRow").value,10), t=parseInt($("toRow").value,10); const hasMatch=!!$("match").value.trim();
+      if (!(f>0)) f=NaN; if (!(t>0)) t=NaN;   // blank or 0 means "not set"
       let last = NaN;
-      if (mode==="file" && wb){ const ws=wb.Sheets[$("tab").value]; if (ws && ws["!ref"]) last = XLSX.utils.decode_range(ws["!ref"]).e.r+1; }
-      const a = isNaN(f) ? (hasMatch ? 1 : NaN) : f;
+      if (mode==="file" && wb){ const ls = selectedTabs().map(lastRowOf); if (ls.length) last = Math.max(...ls); }
+      const a = isNaN(f) ? ((hasMatch || mode==="file") ? 1 : NaN) : f;   // uploaded file + nothing typed = every row
       const b = isNaN(t) ? last : t;
       if (isNaN(a)){ show(m2,"err","Enter a From row, exact rows, or a word to match."); return; }
       if (isNaN(b)){ show(m2,"err","With a sheet link, enter a To row too (for example the last row number in the sheet)."); return; }
@@ -700,7 +743,13 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
       const mt=$("match").value.trim();
       if (!items.length) show(m2,"warn", mt ? "No rows with links contain “"+mt+"” in that range." : "No links found in those rows. Check the row numbers and the tab.");
       blocks = toBlocks(items.map(i=>i.rowNum));
-      if (items.length && !note && (mt || blocks.length>1)){
+      const hitTabs = [...new Set(items.map(i=>i.tab).filter(Boolean))];
+      if (hitTabs.length > 1){
+        blocks = [];
+        const n = items.length;
+        show(m2,"info","Found "+n+" link"+(n===1?"":"s")+(mt ? " containing “"+mt+"”" : "")+" across "+hitTabs.length+" tabs: "+hitTabs.map(t => t+" "+items.filter(i=>i.tab===t).length).join(" · "));
+      }
+      else if (items.length && !note && (mt || blocks.length>1)){
         const n = new Set(items.map(i=>i.row)).size;
         m2.hidden=false; m2.className="msg info"; m2.textContent="";
         const b=document.createElement("b");
@@ -735,7 +784,21 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
     const mk=(t,fn)=>{const b=document.createElement("button");b.className="ghost";b.textContent=t;b.onclick=()=>{fn();render();};return b;};
     selbar.append(st, mk("Select all",()=>dl.forEach(i=>i.sel=true)), mk("Select none",()=>dl.forEach(i=>i.sel=false)), mk("Untick started",()=>dl.forEach(i=>{if(i.done)i.sel=false;})));
     let blockbar=null;
-    if (blocks.length>1){
+    const tabNames=[...new Set(items.map(i=>i.tab).filter(Boolean))], multiTab=tabNames.length>1;
+    if (multiTab){
+      blockbar=document.createElement("div"); blockbar.className="selbar";
+      const bl=document.createElement("span"); bl.textContent="Tabs:"; blockbar.appendChild(bl);
+      tabNames.forEach(t=>{
+        const inT=dl.filter(i=>i.tab===t); if(!inT.length) return;
+        const on=inT.filter(i=>i.sel).length;
+        const btn=document.createElement("button"); btn.className=on===inT.length?"primary":"ghost";
+        btn.textContent=t+" ("+on+"/"+inT.length+")";
+        btn.onclick=()=>{ const v=on!==inT.length; inT.forEach(i=>i.sel=v); render(); };
+        blockbar.appendChild(btn);
+      });
+      const h=document.createElement("span"); h.className="hint"; h.textContent="Click a tab to tick or untick all its videos."; blockbar.appendChild(h);
+    }
+    else if (blocks.length>1){
       blockbar=document.createElement("div"); blockbar.className="selbar";
       const bl=document.createElement("span"); bl.textContent="Blocks:"; blockbar.appendChild(bl);
       blocks.forEach(b=>{
@@ -749,8 +812,9 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
       const h=document.createElement("span"); h.className="hint"; h.textContent="Click a block to tick or untick it."; blockbar.appendChild(h);
     }
     const list=document.createElement("div"); list.className="list";
-    let curBlock=null;
+    let curBlock=null, curTab=null;
     for (const it of items){
+      if (multiTab && it.tab!==curTab){ curTab=it.tab; const c=items.filter(i=>i.tab===curTab).length; const hd=document.createElement("div"); hd.className="blockhead"; hd.textContent=curTab+" · "+c+" link"+(c===1?"":"s"); list.appendChild(hd); }
       if (blocks.length>1 && it.rowNum!=null){
         const b=blocks.find(b=>it.rowNum>=b[0]&&it.rowNum<=b[1]);
         if (b && b!==curBlock){ curBlock=b; const c=items.filter(i=>i.rowNum>=b[0]&&i.rowNum<=b[1]).length; const hd=document.createElement("div"); hd.className="blockhead"; hd.textContent=blockWord(b)+blockText(b)+" · "+c+" link"+(c===1?"":"s"); list.appendChild(hd); }

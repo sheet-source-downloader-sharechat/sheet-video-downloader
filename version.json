@@ -1,8 +1,9 @@
 {
-  "version": "1.7.5",
-  "title": "New name: Sheet Source Downloader",
+  "version": "1.8.0",
+  "title": "Several tabs in one run",
   "notes": [
-    "The app is now called Sheet Source Downloader",
-    "Nothing else changes: same link, same features"
+    "Upload a sheet file and tick the tabs you want, or untick the ones you don't",
+    "Leave the row boxes empty to get every row of every ticked tab",
+    "Results are grouped by tab, and each tab can be ticked or unticked in one click"
   ]
 }
