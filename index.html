@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
 <link rel="apple-touch-icon" href="icon-192.png">
-<script>window.APP_VERSION = "2.4.1";</script>
+<script>window.APP_VERSION = "2.4.2";</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -624,7 +624,7 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
       <summary>How downloads work</summary>
       <ul>
         <li><b>Download selected</b> starts the ticked files one after another, about 4 seconds apart. The first time, Chrome asks to <i>download multiple files</i>. Click Allow. If you miss it, click the blocked-download icon at the right end of the address bar and choose Allow.</li>
-        <li>Some didn't arrive? Untick the files you already have (<b>Untick started</b> helps), tick the missing ones, and click <b>Download selected</b> again.</li>
+        <li>Some didn't arrive? Rows marked <b>Didn't start</b> got a Google page instead of the file (no access, or Drive's download limit). <b>Tick failed</b> or <b>Tick not started</b> selects what's left; untick what you already have, tick the missing ones, and click <b>Download selected</b> again.</li>
         <li>In Chrome Settings → Downloads, turn off <i>Ask where to save each file</i>, or Chrome opens a save box for every file.</li>
         <li><b>Google Drive</b> files download with your Google login, so you need access to each file. Long videos download at your internet speed.</li>
         <li><b>Direct links</b> (.mp4, .mov, Dropbox, CDN) download or open in a tab. If one plays instead, right-click and choose <i>Save video as</i>.</li>
@@ -996,14 +996,15 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
     const dl=dlable();
     const sum=document.createElement("div"); sum.className="summary";
     const nSc = items.filter(i=>i.kind==="sc").length;
-    [dl.length+" downloadable", dl.filter(i=>i.done).length+" started"].concat(nSc ? [nSc+" ShareChat posts"] : []).concat([items.filter(i=>i.kind==="platform").length+" platform links", items.filter(i=>i.kind==="skip").length+" skipped"])
+    const nFail = dl.filter(i=>i.fail).length;
+    [dl.length+" downloadable", dl.filter(i=>i.done&&!i.fail).length+" sent to Chrome"].concat(nFail ? [nFail+" didn't start"] : []).concat([dl.filter(i=>!i.done).length+" not started"]).concat(nSc ? [nSc+" ShareChat posts"] : []).concat([items.filter(i=>i.kind==="platform").length+" platform links", items.filter(i=>i.kind==="skip").length+" skipped"])
       .forEach(t=>{const s=document.createElement("span");s.className="chip";s.textContent=t;sum.appendChild(s);});
     const selbar=document.createElement("div"); selbar.className="selbar";
     const selN=dl.filter(i=>i.sel).length;
     const st=document.createElement("span"); st.textContent=selN+" of "+dl.length+" selected";
     const mk=(t,fn)=>{const b=document.createElement("button");b.className="ghost";b.textContent=t;b.onclick=()=>{fn();render();};return b;};
     const clr=document.createElement("button"); clr.className="ghost"; clr.textContent="Clear list"; clr.title="Start fresh: clears the list, the sheet and the row choices"; clr.style.marginLeft="auto"; clr.style.color="var(--bad)"; clr.onclick=clearAll;
-    selbar.append(st, mk("Select all",()=>dl.forEach(i=>i.sel=true)), mk("Select none",()=>dl.forEach(i=>i.sel=false)), mk("Untick started",()=>dl.forEach(i=>{if(i.done)i.sel=false;})), clr);
+    selbar.append(st, mk("Select all",()=>dl.forEach(i=>i.sel=true)), mk("Select none",()=>dl.forEach(i=>i.sel=false)), mk("Tick not started",()=>dl.forEach(i=>{i.sel=!i.done;})), mk("Tick failed",()=>dl.forEach(i=>{i.sel=!!i.fail;})), clr);
     let blockbar=null;
     const tabNames=[...new Set(items.map(i=>i.tab).filter(Boolean))], multiTab=tabNames.length>1;
     if (multiTab){
@@ -1054,7 +1055,10 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
       if (it.kind==="sc" && it.msg){ const m=document.createElement("span"); m.className=it.ok?"st-ok":"st-bad"; m.textContent=" · "+it.msg; info.appendChild(m); }
       sub.append(tag,info); main.append(name,sub);
       const act=document.createElement("div"); act.className="act";
-      if (it.done && it.kind!=="sc"){ const ok=document.createElement("span"); ok.className="ok"; ok.textContent="Started"; act.appendChild(ok); }
+      if (it.done && it.kind!=="sc"){ const ok=document.createElement("span"); ok.className="ok";
+        if (it.fail){ ok.style.color="var(--bad)"; ok.textContent="Didn't start"; ok.title="Google showed a page instead of the file: no access, or Drive's download limit. Open it to see why, or tick it and try again later."; }
+        else { ok.textContent = it.sentAt && Date.now()-it.sentAt < 20000 ? "Sending…" : "Sent to Chrome"; ok.title="Chrome has the download. Check Chrome's Downloads list (Cmd/Ctrl+Shift+J) for progress."; }
+        act.appendChild(ok); }
       if (it.kind==="sc"){
         if (it.ok){ const ok=document.createElement("span"); ok.className="ok"; ok.textContent="Saved"; act.appendChild(ok); }
         const b=document.createElement("button"); b.className="ghost"; b.textContent=it.busy?"…":(it.ok?"Again":"Download"); b.disabled=!!it.busy;
@@ -1062,7 +1066,7 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
         act.appendChild(b);
       } else if (it.kind==="drive"||it.kind==="direct"){
         const a=document.createElement("a"); a.className="btn ghost"; a.href=it.href; a.target="_blank"; a.rel="noopener";
-        a.textContent=it.done?"Again":"Download"; a.onclick=()=>{ it.done=true; setTimeout(render,50); };
+        a.textContent=it.fail?"Open":it.done?"Again":"Download"; a.onclick=()=>{ it.done=true; it.fail=false; setTimeout(render,50); };
         act.appendChild(a);
       } else if (it.kind==="platform"){
         const a=document.createElement("a"); a.className="btn ghost"; a.href=it.href; a.target="_blank"; a.rel="noopener"; a.textContent="Open"; act.appendChild(a);
@@ -1075,17 +1079,26 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
     const selCount = dl.filter(i=>i.sel).length;
     if (!running){
       const scDone = items.filter(i=>i.kind==="sc"&&i.ok).length;
-      $("barLbl").textContent = dl.filter(i=>i.done).length+" of "+dl.length+" started"+(nSc ? " · ShareChat "+scDone+"/"+nSc+" saved" : "")+" · "+selCount+" selected";
+      $("barLbl").textContent = dl.filter(i=>i.done&&!i.fail).length+" of "+dl.length+" sent"+(dl.some(i=>i.fail) ? " · "+dl.filter(i=>i.fail).length+" didn't start" : "")+(nSc ? " · ShareChat "+scDone+"/"+nSc+" saved" : "")+" · "+selCount+" selected";
       $("allBtn").textContent = "Download selected ("+selCount+")";
     }
-    $("allBtn").disabled = running || !selCount;
+    $("allBtn").disabled = !running && !selCount;
     $("sortBtn").hidden = !("showDirectoryPicker" in window) || !items.some(i=>i.tab && i.kind==="drive");
     $("autoWrap").hidden = !("showDirectoryPicker" in window) || !(items.some(i=>i.tab) || nSc);
     scSummary();
   }
 
-  let running = false;
+  let running = false, stopReq = false;
+  // timer in a worker: keeps the 4-second pace even when this tab is in the background (Chrome slows page timers to once a minute)
+  const sleep = (() => { try{
+    const w = new Worker(URL.createObjectURL(new Blob(["onmessage=e=>setTimeout(()=>postMessage(e.data.id),e.data.ms)"],{type:"text/javascript"})));
+    let n = 0; const cb = {}; w.onmessage = e => { const f = cb[e.data]; delete cb[e.data]; if (f) f(); };
+    return ms => new Promise(r => { const id = ++n; cb[id] = r; w.postMessage({ id, ms }); });
+  }catch(e){ return ms => new Promise(r => setTimeout(r, ms)); } })();
+  const baseTitle = document.title;
   $("allBtn").addEventListener("click", async () => {
+    if (running){ stopReq = true; $("allBtn").textContent = "Stopping…"; return; }
+    stopReq = false;
     const all = dlable().filter(i=>i.sel); if (!all.length) return;
     const scQ = all.filter(i=>i.kind==="sc"), queue = all.filter(i=>i.kind!=="sc");
     if (scQ.length && !scKey()){ needKey(); if (!queue.length) return; }
@@ -1098,20 +1111,29 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
     const scJob = scQ.length && scKey() ? scRun(scQ, root) : Promise.resolve();
     const frames=$("frames");
     for (let n=0;n<queue.length;n++){
+      if (stopReq) break;
       const it=queue[n];
-      $("allBtn").textContent = "Starting "+(n+1)+" of "+queue.length+"…";
-      $("barLbl").textContent = "Keep this tab open until all downloads have started.";
+      $("allBtn").textContent = "Stop ("+(n+1)+" of "+queue.length+" sent)";
+      $("barLbl").textContent = "Sending to Chrome. Keep this app open; it keeps going in the background.";
+      document.title = (n+1)+"/"+queue.length+" · "+baseTitle;
       if (it.kind==="drive"){
-        // Frames are kept (not removed): removing one cancels a download that hasn't started yet.
-        const f=document.createElement("iframe"); f.src=it.href; frames.appendChild(f);
+        // A real download never fires "load"; a page (no access, Drive limit, sign-in) does, so that row is marked "Didn't start".
+        // Frames are kept: removing one cancels a download that is still waiting for Google to answer.
+        const f=document.createElement("iframe"); it.fail=false; it.sentAt=Date.now();
+        f.onload=()=>{ it.fail=true; it.sel=true; f.remove(); render(); };
+        f.src=it.href; frames.appendChild(f);
+        setTimeout(render, 21000);
       } else {
         const a=document.createElement("a"); a.href=it.href; a.target="_blank"; a.rel="noopener"; a.download=""; document.body.appendChild(a); a.click(); a.remove();
       }
       it.done=true; it.sel=false; render();
-      await new Promise(r=>setTimeout(r,4000));
+      await sleep(4000);
     }
     await scJob;
-    running=false; render();
+    running=false; document.title = baseTitle; render();
+    const nf = dlable().filter(i=>i.fail).length, left = dlable().filter(i=>!i.done).length;
+    if (nf || stopReq) show($("msg2"), nf ? "warn" : "info", (stopReq ? "Stopped. " : "")+(nf ? nf+" file"+(nf===1?"":"s")+" didn't start (no access, or Google's download limit). They're ticked again; wait a few minutes and click Download selected. " : "")+(left ? left+" not started yet: click Tick not started, then Download selected." : ""));
+    stopReq = false;
     window.dispatchEvent(new Event("svd-idle"));
   });
 
