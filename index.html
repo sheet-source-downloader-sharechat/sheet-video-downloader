@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
 <link rel="apple-touch-icon" href="icon-192.png">
-<script>window.APP_VERSION = "2.2.0";</script>
+<script>window.APP_VERSION = "2.2.1";</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -487,6 +487,7 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
           <button class="ghost" id="scKeyDel" type="button" hidden>Disconnect</button>
           <span class="hint" id="scConnMsg"></span>
         </div>
+        <div id="scSetup">
         <ol class="hint" id="scHow" style="margin:4px 0 0;padding-left:18px;line-height:1.7">
           <li><b>Once per computer:</b> press <kbd>Ctrl/Cmd + Shift + B</kbd> to show the bookmarks bar, then drag <a class="bmk" id="scBmk" href="#" title="Drag me to your bookmarks bar">⭐ Connect ShareChat</a> onto it.</li>
           <li>Click <b>Connect ShareChat</b>. Master Tool opens in a small window (log in if it asks).</li>
@@ -498,7 +499,8 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
             <button class="ghost" id="scKeySave" type="button">Save key</button>
           </div>
         </details>
-        <span class="hint">The connection uses your own Master Tool login and is saved only in this browser. When Master Tool logs you out, click Connect ShareChat again.</span>
+        <span class="hint">The connection uses your own Master Tool login and is saved only in this browser.</span>
+        </div>
       </div>
       <div class="row">
         <div class="field" style="flex:0 1 240px">
@@ -1066,6 +1068,8 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
     sp.className = k ? "keyok" : "keybad";
     sp.textContent = k ? "· connected as " + k.u + (k.bad ? " (expired: click Connect ShareChat again)" : "") : "· not connected";
     $("scConnect").textContent = k && !k.bad ? "Reconnect" : "Connect ShareChat";
+    $("scSetup").hidden = !!(k && !k.bad);
+    if (k && !k.bad && !/Connected/.test($("scConnMsg").textContent)) $("scConnMsg").textContent = "✓ Ready. Nothing else to set up.";
     $("scConnect").className = k && !k.bad ? "ghost" : "primary";
     if (k && k.bad) sp.className = "keybad";
     $("scKeyState").appendChild(sp);
