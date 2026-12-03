@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
 <link rel="apple-touch-icon" href="icon-192.png">
-<script>window.APP_VERSION = "2.3.1";</script>
+<script>window.APP_VERSION = "2.4.0";</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -371,7 +371,7 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
 .tu-pick .act{display:flex;justify-content:flex-end;gap:.5em}
 .tu-tree{display:flex;flex-direction:column;gap:.25em;padding:.9em 1em;border-radius:.9em;background:#fff;border:1px solid #e3e8f0;font-size:.78em;min-height:12em}
 .tu-tree div{display:flex;align-items:center;gap:.5em;opacity:0;transform:translateX(-.5em)}
-.tu-tree .d1{padding-left:1.2em}.tu-tree .d2{padding-left:2.4em;color:#44516b}
+.tu-tree .d1{padding-left:1.2em}.tu-tree .d2,.tu-tree .d2f{padding-left:2.4em}.tu-tree .d3{padding-left:3.6em;color:#44516b}
 .tu-tree .v{width:1.4em;height:.95em;border-radius:.15em;background:linear-gradient(135deg,#d63a73,#7c5cff)}
 .tu-prog{display:flex;flex-direction:column;gap:.5em;padding:.9em 1em;border-radius:.9em;background:#0f1a33;color:#fff}
 .tu-prog b{font-family:var(--f-display);font-size:1.6em}
@@ -1119,6 +1119,7 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
   // ===== ShareChat post IDs: key, file names, download =====
   const SC_API = "https://tools-api-service.sharechat.com/tool6";
   const SC_PRESETS = [
+    ["{lang}/{category}/{postId}", "Language › Category folders"],
     ["{sheet}/{tab}/{postId}_{name}", "Sheet › Tab folders"],
     ["{lang}/{postId}_{category}", "Language folders"],
     ["{tab}/{row}_{postId}", "Tab folder, row first"],
@@ -1187,15 +1188,34 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
 
   // file-name pattern
   const scState = (() => { try{ return JSON.parse(localStorage.getItem("svd.sc")||"{}")||{}; }catch(e){ return {}; } })();
+  // Auto (default): folders follow the sheet's own columns: Lang › Category when the sheet has them
+  if (scState.auto === undefined) scState.auto = true;
   $("scName").value = scState.name || SC_PRESETS[0][0];
   $("scVer").value = scState.ver || "video";
-  function scSave(){ try{ localStorage.setItem("svd.sc", JSON.stringify({ name:$("scName").value, ver:$("scVer").value })); }catch(e){} }
+  function scSave(){ try{ localStorage.setItem("svd.sc", JSON.stringify({ name:$("scName").value, ver:$("scVer").value, auto:!!scState.auto })); }catch(e){} }
+  function scAutoPattern(){
+    const sc = items.filter(i => i.kind === "sc");
+    const hasLang = sc.some(i => i.lang), hasCat = sc.some(i => i.cat);
+    if (!sc.length || (hasLang && hasCat)) return ["{lang}/{category}/{postId}", "Lang › Category"];
+    if (hasLang) return ["{lang}/{postId}_{name}", "Lang"];
+    if (hasCat) return ["{category}/{postId}_{name}", "Category"];
+    return ["{sheet}/{tab}/{postId}_{name}", "Sheet › Tab (no Lang/Category columns found)"];
+  }
+  function scApplyAuto(){
+    if (!scState.auto) return;
+    const [pat] = scAutoPattern();
+    if ($("scName").value !== pat){ $("scName").value = pat; scSave(); }
+  }
   function scPresetsUI(){
     const box = $("scPre"); box.innerHTML = "";
+    const auto = document.createElement("button"); auto.type = "button"; auto.className = "ghost";
+    auto.textContent = "✨ Auto from sheet"; auto.title = "Folders follow your sheet's columns (Lang › Category)"; auto.setAttribute("aria-pressed", !!scState.auto);
+    auto.onclick = () => { scState.auto = true; scApplyAuto(); scSave(); scPresetsUI(); scPreview(); };
+    box.appendChild(auto);
     SC_PRESETS.forEach(([pat, label]) => {
       const b = document.createElement("button"); b.type = "button"; b.className = "ghost";
-      b.textContent = label; b.title = pat; b.setAttribute("aria-pressed", $("scName").value === pat);
-      b.onclick = () => { $("scName").value = pat; scSave(); scPresetsUI(); scPreview(); };
+      b.textContent = label; b.title = pat; b.setAttribute("aria-pressed", !scState.auto && $("scName").value === pat);
+      b.onclick = () => { scState.auto = false; $("scName").value = pat; scSave(); scPresetsUI(); scPreview(); };
       box.appendChild(b);
     });
   }
@@ -1211,19 +1231,19 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
     return flat ? { dirs: [], file: [...parts, file].join(" - ") + "." + ext } : { dirs: parts, file: file + "." + ext };
   }
   function scPreview(){
-    const it = items.find(i => i.kind==="sc") || { id:"3675495327", tab:"Top posts", rowNum:4, title:"Hindi · All", lang:"Hindi", cat:"All" };
+    const it = items.find(i => i.kind==="sc" && i.cat && i.lang) || items.find(i => i.kind==="sc") || { id:"1165712227", tab:"Top posts", rowNum:15, title:"Hindi · Birthday", lang:"Hindi", cat:"Birthday" };
     const folders = $("autoSort").checked && "showDirectoryPicker" in window;
     const p = scPath(it, "Hindi", "mp4", !folders);
-    $("scPrev").textContent = "Example: " + (folders ? "Downloads/" : "") + [...p.dirs, p.file].join("/");
+    $("scPrev").textContent = (scState.auto ? "Auto from your sheet (" + scAutoPattern()[1] + ") · " : "") + "Example: " + (folders ? "Downloads/" : "") + [...p.dirs, p.file].join("/");
   }
-  $("scName").addEventListener("input", () => { scSave(); scPresetsUI(); scPreview(); });
+  $("scName").addEventListener("input", () => { scState.auto = false; scSave(); scPresetsUI(); scPreview(); });
   $("scVer").addEventListener("change", scSave);
   $("autoSort").addEventListener("change", scPreview);
   function scSummary(){
     const n = items.filter(i=>i.kind==="sc").length, ok = items.filter(i=>i.kind==="sc"&&i.ok).length;
     $("scSum").textContent = n ? "· " + n + " in this list" + (ok ? ", " + ok + " saved" : "") : "";
     if (n && !scState.opened){ $("scBox").open = true; scState.opened = true; }
-    scPreview();
+    scApplyAuto(); scPresetsUI(); scPreview();
   }
 
   // one post: look it up in Master Tool, fetch the video, save it with its new name
@@ -1645,8 +1665,8 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
               <div class="tu-ticks" id="tuTicks"><span>Top posts</span><span>Action grid</span><span class="off">Read me</span></div>
               <div class="tu-row"><span class="tu-b" id="tuFind">Find videos</span><span class="tu-count" id="tuCount"><b>51</b> ShareChat posts found</span></div>
               <div class="tu-list" id="tuList"></div>
-              <div class="tu-pre" id="tuPre"><span class="on">Sheet › Tab folders</span><span id="tuLangP">Language folders</span><span>Post ID only</span></div>
-              <div class="tu-ex" id="tuEx">Example: Downloads/MS_Paid/Top posts/3675495327_Hindi_All.mp4</div>
+              <div class="tu-pre" id="tuPre"><span class="on">✨ Auto from sheet</span><span id="tuLangP">Language folders</span><span>Post ID only</span></div>
+              <div class="tu-ex" id="tuEx">Auto from your sheet (Lang › Category) · Example: Downloads/Hindi/Birthday/1165712227.mp4</div>
             </div>
             <div class="tu-file" id="tuFile"><i></i>MS_Paid_Acquisition.xlsx</div>
           </div>
@@ -1705,7 +1725,7 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
     [13700,18800,"4 · In the Master Tool window, click ⭐. Connected!"],
     [19300,22600,"5 · Upload your sheet (File → Download → .xlsx)"],
     [22700,26400,"6 · Click Find videos: Post IDs are found by themselves"],
-    [26500,30700,"7 · Choose how files are named"],
+    [26500,30700,"7 · Folders come from your sheet: Lang › Category (or pick your own)"],
     [31200,35300,"8 · Download selected → pick Downloads once"],
     [35400,41300,"Videos land renamed, in folders, 4 at a time"]];
   const CHAPTERS = [4700,10300,13700,19200,26500,31000,41500];
@@ -1713,17 +1733,17 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
 
   const LIST = [[4,"Hindi · All","3675495327"],[5,"Tamil · All","9802598227"],[7,"Malayalam · Good afternoon","7705663327"],[13,"Hindi · All","3460572917"],[15,"Hindi · Birthday","1165712227"]];
   $("tuList").innerHTML = LIST.map(r => '<div class="tu-li"><span class="bx">✓</span><span class="r">R'+r[0]+'</span><span>'+r[1]+' · Post '+r[2]+'</span><span class="tg">SHARECHAT</span></div>').join("");
-  const TREE = [["d0","Downloads"],["d1","MS_Paid_Acquisition"],["d1","Hindi"],["d2","3675495327_All.mp4"],["d2","3460572917_All.mp4"],["d2","1165712227_Birthday.mp4"],["d1","Tamil"],["d2","9802598227_All.mp4"],["d1","Malayalam"],["d2","7705663327_Good afternoon.mp4"]];
-  $("tuTree").innerHTML = TREE.map(r => '<div class="'+r[0]+'">'+(r[0]==="d2"?'<span class="v"></span>':'<i></i>')+r[1]+'</div>').join("");
+  const TREE = [["d0","Downloads"],["d1","Hindi"],["d2f","All"],["d3","3675495327.mp4"],["d2f","Birthday"],["d3","1165712227.mp4"],["d2f","भक्ति"],["d3","3662390517.mp4"],["d1","Tamil"],["d2f","All"],["d3","9802598227.mp4"]];
+  $("tuTree").innerHTML = TREE.map(r => '<div class="'+r[0]+'">'+(r[0]==="d3"?'<span class="v"></span>':'<i></i>')+r[1]+'</div>').join("");
   $("tuMarks").innerHTML = CHAPTERS.map(c => '<i style="left:'+(c/DUR*100)+'%"></i>').join("");
   const lis = [...$("tuList").children], tree = [...$("tuTree").children];
   const cur = $("tuCur"), rip = cur.querySelector(".ripple"), cap = $("tuCap"), ghost = $("tuGhost");
 
   // cursor path: [time, target]; target = element id or [x%, y%]
   const PATH = [[4700,[70,80]],[5700,"tuDash"],[6000,"tuDash"],[8300,"tuBmSlot"],[8700,"tuBmSlot"],[10400,"tuBmSlot"],[11200,"tuConnect"],[11600,"tuConnect"],[13800,"tuConnect"],[14900,"tuPopStar"],[15500,"tuPopStar"],
-                [19800,[60,72]],[23200,"tuFind"],[24000,"tuFind"],[27000,"tuFind"],[27800,"tuLangP"],[28300,"tuLangP"],
+                [19800,[60,72]],[23200,"tuFind"],[24000,"tuFind"],[27000,"tuFind"],[28300,"tuEx"],[29000,"tuEx"],
                 [31300,[50,80]],[32200,"tuGo"],[32700,"tuGo"],[33300,"tuSel"],[34100,"tuSel"],[35500,[80,85]]];
-  const CLICKS = [6000,11600,15500,24000,28300,32700,34100];
+  const CLICKS = [6000,11600,15500,24000,32700,34100];
   const DRAG = [6000,8400];
   function ptFor(target){
     if (Array.isArray(target)) return [target[0]/100*screen.clientWidth, target[1]/100*screen.clientHeight];
@@ -1782,9 +1802,9 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
     $("tuList").style.opacity = prog(t,24200,24400);
     lis.forEach((li,k) => { const p = prog(t,24400+k*220,24700+k*220); li.style.opacity = p; li.style.transform = "translateY(" + ((1-p)*0.4) + "em)"; });
     // 7 · names
-    const lang = t >= 28300;
+    const lang = false;
     [...$("tuPre").children].forEach((s,k) => s.classList.toggle("on", lang ? k === 1 : k === 0));
-    $("tuEx").textContent = lang ? "Example: Downloads/Hindi/3675495327_All.mp4" : "Example: Downloads/MS_Paid/Top posts/3675495327_Hindi_All.mp4";
+    $("tuEx").textContent = lang ? "Example: Downloads/Hindi/1165712227_Birthday.mp4" : "Auto from your sheet (Lang › Category) · Example: Downloads/Hindi/Birthday/1165712227.mp4";
     // 8 · download
     $("tuGo").classList.toggle("press", t >= 32700 && t < 32900);
     const kp2 = Math.min(ease(prog(t,32900,33300)), 1 - prog(t,34200,34500));
