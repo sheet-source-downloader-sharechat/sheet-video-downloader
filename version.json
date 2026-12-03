@@ -1,9 +1,9 @@
 {
-  "version": "2.0.0",
+  "version": "2.1.0",
   "title": "ShareChat post IDs download too",
   "notes": [
     "Sheets with a Post ID column (or sharechat.com/post links) now download the ShareChat videos, next to your Drive links",
-    "Paste your ShareChat key once (⭐ bookmark on Master Tool). It stays in this browser",
+    "Connect ShareChat: one click on Master Tool, no copy-paste. Stays connected in this browser",
     "Choose how files are named and foldered: Sheet › Tab, Language, Post ID only, or your own pattern",
     "Pick Original, Watermarked or Compressed. Already-saved videos are skipped on the next run"
   ]
