@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
 <link rel="apple-touch-icon" href="icon-192.png">
-<script>window.APP_VERSION = "2.2.1";</script>
+<script>window.APP_VERSION = "2.3.0";</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -287,6 +287,104 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
 .demo .screen.curved .bezel path{fill:none;stroke:rgba(255,255,255,.55);stroke-width:2.5;vector-effect:non-scaling-stroke}
 .demo .screen.curved .scene{bottom:0}
 .demo .screen .bend{position:absolute;inset:0;will-change:filter}
+/* ---------- ShareChat tutorial (pop-up video) ---------- */
+.tu-btn{display:inline-flex;align-items:center;gap:6px;margin-left:10px;padding:5px 12px 5px 8px;border-radius:999px;border:1px solid rgba(214,58,115,.45);background:linear-gradient(180deg,rgba(214,58,115,.16),rgba(124,92,255,.14));color:inherit;font-size:.8rem;font-weight:600;cursor:pointer;vertical-align:middle;box-shadow:0 0 0 0 rgba(214,58,115,.45);animation:tuPulse 2.4s ease-out 3}
+.tu-btn svg{width:16px;height:16px;padding:3px;border-radius:50%;background:#d63a73;fill:#fff}
+.tu-btn:hover{transform:translateY(-1px)}
+@keyframes tuPulse{0%{box-shadow:0 0 0 0 rgba(214,58,115,.45)}100%{box-shadow:0 0 0 12px rgba(214,58,115,0)}}
+.tu-modal{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:20px;background:rgba(6,10,20,.62);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);animation:tuFade .25s ease}
+.tu-modal[hidden]{display:none}
+@keyframes tuFade{from{opacity:0}to{opacity:1}}
+.tu-card{width:min(1100px,100%);max-height:calc(100vh - 40px);overflow:auto;padding:18px 22px 22px;border-radius:28px;background:color-mix(in srgb,var(--surface) 90%,transparent);border:1px solid var(--glass-line);box-shadow:0 40px 90px -30px rgba(0,0,0,.6);animation:pop .35s cubic-bezier(.2,.9,.3,1.2)}
+.tu-head{display:flex;align-items:center;gap:12px}
+.tu-head b{font-family:var(--f-display);font-size:1.15rem;letter-spacing:-.01em}
+.tu-head span{color:var(--muted);font-size:.85rem}
+.tu-x{margin-left:auto;width:38px;height:38px;padding:0;border-radius:50%;display:grid;place-items:center;font-size:1rem}
+.tu.demo{width:100%;min-width:0;margin-top:14px}
+.tu .screen{background:#eef2f8}
+/* browser chrome */
+.tu-chrome{position:absolute;inset:0 0 auto;z-index:3;background:#dfe4ec;border-bottom:1px solid #cdd4df}
+.tu-tabs{display:flex;align-items:flex-end;gap:.4em;height:2.3em;padding:0 1em 0 5.4em;position:relative}
+.tu-tabs::before{content:"";position:absolute;left:1.1em;top:.85em;width:.75em;height:.75em;border-radius:50%;background:#ff5f57;box-shadow:1.1em 0 0 #febc2e,2.2em 0 0 #28c840}
+.tu-tab{display:flex;align-items:center;gap:.5em;height:1.9em;padding:0 1.1em;border-radius:.6em .6em 0 0;background:#c9d0db;color:#4a5568;font-size:.78em;white-space:nowrap}
+.tu-tab.on{background:#f4f6fa;color:#0b1220}
+.tu-tab img{width:1.1em;height:1.1em;border-radius:.25em}
+.tu-addr{display:flex;align-items:center;gap:.6em;height:2.3em;padding:0 1em;background:#f4f6fa}
+.tu-addr span{flex:1;height:1.7em;display:flex;align-items:center;padding:0 1em;border-radius:1em;background:#e4e8ef;color:#44516b;font-size:.8em;font-family:var(--f-mono)}
+.tu-bm{display:flex;align-items:center;gap:.4em;padding:0 1em;background:#f4f6fa;border-top:1px solid #e3e7ee;overflow:hidden;height:0;font-size:.74em;color:#44516b}
+.tu-bm>span{display:inline-flex;align-items:center;gap:.35em;padding:.25em .7em;border-radius:.6em;white-space:nowrap}
+.tu-bm>span i{width:.9em;height:.9em;border-radius:.2em;background:#9aa7bd}
+.tu-bmnew{background:#fff3c4;box-shadow:0 0 0 1px #f2c94c inset;font-weight:600;color:#0b1220;opacity:0;transform:scale(.6)}
+.tu-keys{position:absolute;left:50%;top:44%;z-index:6;transform:translate(-50%,-50%);display:flex;gap:.5em;align-items:center;padding:.9em 1.3em;border-radius:1em;background:rgba(11,18,32,.86);color:#fff;font-family:var(--f-display);font-size:1.3em;opacity:0}
+.tu-keys kbd{min-width:2.2em;padding:.25em .55em;border-radius:.45em;background:#fff;color:#0b1220;font-family:var(--f-mono);font-size:.8em;text-align:center;box-shadow:0 .2em 0 #9aa7bd}
+/* page */
+.tu-page{position:absolute;left:0;right:0;bottom:0;top:4.6em;overflow:hidden}
+.tu-sc{position:absolute;inset:0;display:grid;place-items:center;opacity:0;visibility:hidden}
+.tu-panel{width:80%;display:flex;flex-direction:column;gap:.7em;padding:1.2em 1.4em;border-radius:1.1em;background:#fff;border:1px solid #e3e8f0;box-shadow:0 1.4em 3em -1.6em rgba(11,18,32,.3)}
+.tu-h{display:flex;align-items:center;gap:.6em;font-family:var(--f-display);font-size:1em}
+.tu-h .n{display:grid;place-items:center;width:1.6em;height:1.6em;border-radius:.45em;background:#eaf1ff;color:#2d6cff;font-size:.8em}
+.tu-st{font-size:.85em;color:#44516b}.tu-st b{color:#c4271c}.tu-st b.ok{color:#06804a}
+.tu-row{display:flex;gap:.6em;align-items:center;flex-wrap:wrap}
+.tu-b{display:inline-grid;place-items:center;height:2.2em;padding:0 1.1em;border-radius:2em;background:linear-gradient(180deg,#4d86ff,#2d6cff);color:#fff;font-weight:600;font-size:.85em;white-space:nowrap;transition:transform .15s}
+.tu-b.gh{background:#fff;color:#0b1220;box-shadow:0 0 0 1px #d8dfea inset}
+.tu-b.press{transform:scale(.93)}
+.tu-dash{display:inline-flex;align-items:center;gap:.35em;padding:.3em .9em;border-radius:2em;border:1.5px dashed #2d6cff;color:#2d6cff;font-size:.8em;font-weight:600;background:#fff}
+.tu-ol{margin:0;padding-left:1.3em;font-size:.8em;color:#44516b;line-height:1.75}
+.tu-note{font-size:.75em;color:#c4271c;font-weight:600;opacity:0}
+.tu-drop{display:grid;place-items:center;height:3.2em;border-radius:.8em;border:1.5px dashed #b9c4d6;color:#6b7689;font-size:.82em;background:#f7f9fc}
+.tu-drop.got{border-style:solid;border-color:#2d6cff;background:#eef4ff;color:#0b1220}
+.tu-file{position:absolute;z-index:5;display:inline-flex;align-items:center;gap:.5em;padding:.5em .9em;border-radius:.7em;background:#fff;box-shadow:0 .6em 1.4em -0.4em rgba(11,18,32,.35);font-size:.8em;opacity:0}
+.tu-file i{width:1.2em;height:1.4em;border-radius:.2em;background:#188038}
+.tu-ticks{display:flex;gap:.5em;flex-wrap:wrap;font-size:.75em;opacity:0}
+.tu-ticks span{padding:.25em .8em;border-radius:2em;background:#2d6cff;color:#fff}
+.tu-ticks span.off{background:#fff;color:#8a97ad;box-shadow:0 0 0 1px #d8dfea inset}
+.tu-list{display:flex;flex-direction:column;border:1px solid #e3e8f0;border-radius:.8em;overflow:hidden}
+.tu-li{display:grid;grid-template-columns:1em 2.6em 1fr auto;gap:.7em;align-items:center;padding:.4em .8em;border-top:1px solid #eef1f6;font-size:.76em;background:#fff;opacity:0;transform:translateY(.4em)}
+.tu-li:first-child{border-top:0}
+.tu-li .bx{width:1em;height:1em;border-radius:.25em;background:#2d6cff;color:#fff;display:grid;place-items:center;font-size:.7em}
+.tu-li .r{font-family:var(--f-mono);color:#8a97ad}
+.tu-li .tg{font-family:var(--f-mono);font-size:.78em;color:#d63a73;border:1px solid #d63a73;border-radius:1em;padding:0 .55em}
+.tu-li .ok{color:#06804a;font-weight:600}
+.tu-pre{display:flex;gap:.4em;flex-wrap:wrap}
+.tu-pre span{font-size:.72em;padding:.3em .8em;border-radius:2em;box-shadow:0 0 0 1px #d8dfea inset;color:#0b1220;background:#fff}
+.tu-pre span.on{box-shadow:0 0 0 1.5px #2d6cff inset;color:#2d6cff;background:#eef4ff}
+.tu-ex{font-family:var(--f-mono);font-size:.72em;color:#44516b}
+.tu-count{font-family:var(--f-display);font-size:.95em;opacity:0}.tu-count b{color:#d63a73}
+/* popup window */
+.tu-pop{position:absolute;z-index:6;left:22%;top:16%;width:56%;height:70%;border-radius:.9em;overflow:hidden;background:#fff;box-shadow:0 2em 4em -1em rgba(11,18,32,.55),0 0 0 1px rgba(11,18,32,.12);opacity:0;transform:scale(.85);transform-origin:50% 30%}
+.tu-pop .tu-tabs{height:1.9em;padding-left:4.6em}.tu-pop .tu-tabs::before{top:.6em}
+.tu-pop .tu-bm{height:2em}
+.tu-mt{display:flex;height:calc(100% - 6.2em)}
+.tu-mt-side{width:3.2em;background:#fff;border-right:1px solid #eee;display:flex;flex-direction:column;align-items:center;gap:.6em;padding-top:.6em}
+.tu-mt-side i{width:1.7em;height:1.7em;border-radius:.4em;background:linear-gradient(135deg,#ff5c7a,#ffcf5c)}
+.tu-mt-side em{font-style:normal;font-size:.55em;font-weight:700;color:#fff;background:#c4271c;padding:.25em .5em;border-radius:.3em}
+.tu-mt-main{flex:1;padding:1em 1.2em;background:#f5f5f7}
+.tu-mt-main b{display:block;font-size:1.05em;font-weight:500;margin-bottom:.8em}
+.tu-mt-in{display:flex;gap:1em;align-items:flex-end}.tu-mt-in span{flex:1;border-bottom:1px solid #999;font-size:.75em;color:#666;padding-bottom:.3em}.tu-mt-in i{font-style:normal;font-size:.7em;color:#fff;background:#2d6cff;padding:.45em 1em;border-radius:.3em}
+.tu-toast{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%) scale(.9);padding:.8em 1.2em;border-radius:.8em;background:#1f2430;color:#fff;font-size:.8em;box-shadow:0 1em 2em -0.6em rgba(0,0,0,.5);opacity:0;white-space:nowrap}
+.tu-toast b{display:block;font-size:.85em;color:#9aa7bd;font-weight:500}
+/* downloading */
+.tu-dlw{width:82%;display:grid;grid-template-columns:1fr 1.2fr;gap:1.4em;align-items:start}
+.tu-pick{position:absolute;z-index:6;left:30%;top:22%;width:40%;border-radius:.8em;background:#fff;box-shadow:0 1.6em 3em -1em rgba(11,18,32,.5),0 0 0 1px rgba(11,18,32,.1);padding:.9em 1em;display:flex;flex-direction:column;gap:.6em;opacity:0;transform:scale(.9);font-size:.85em}
+.tu-pick .f{display:flex;align-items:center;gap:.5em;padding:.4em .6em;border-radius:.4em}.tu-pick .f.on{background:#eaf1ff}
+.tu-pick .f i,.tu-tree i{width:1.2em;height:.95em;border-radius:.15em;background:#5b9bf8;display:inline-block}
+.tu-pick .act{display:flex;justify-content:flex-end;gap:.5em}
+.tu-tree{display:flex;flex-direction:column;gap:.25em;padding:.9em 1em;border-radius:.9em;background:#fff;border:1px solid #e3e8f0;font-size:.78em;min-height:12em}
+.tu-tree div{display:flex;align-items:center;gap:.5em;opacity:0;transform:translateX(-.5em)}
+.tu-tree .d1{padding-left:1.2em}.tu-tree .d2{padding-left:2.4em;color:#44516b}
+.tu-tree .v{width:1.4em;height:.95em;border-radius:.15em;background:linear-gradient(135deg,#d63a73,#7c5cff)}
+.tu-prog{display:flex;flex-direction:column;gap:.5em;padding:.9em 1em;border-radius:.9em;background:#0f1a33;color:#fff}
+.tu-prog b{font-family:var(--f-display);font-size:1.6em}
+.tu-prog .bar{height:.4em;border-radius:1em;background:rgba(255,255,255,.15);overflow:hidden}.tu-prog .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#4d86ff,#5ef0b4)}
+.tu-prog span{font-family:var(--f-mono);font-size:.7em;opacity:.8}
+.tu-ghost{position:absolute;z-index:7;left:0;top:0;pointer-events:none;opacity:0;padding:.3em .8em;border-radius:2em;background:#fff3c4;box-shadow:0 .5em 1.2em -0.3em rgba(11,18,32,.4),0 0 0 1px #f2c94c inset;font-size:.74em;font-weight:600;white-space:nowrap}
+.tu-end{position:absolute;inset:0;z-index:7;display:grid;place-content:center;justify-items:center;gap:.6em;text-align:center;background:radial-gradient(70% 70% at 50% 30%,#d63a73,#0f1a33);color:#fff;opacity:0;visibility:hidden}
+.tu-end img{width:3.6em;height:3.6em;border-radius:1em}
+.tu-end b{font-family:var(--f-display);font-size:2.2em;letter-spacing:-.03em}
+.tu-end .tu-row{justify-content:center;font-size:1.1em}
+.tu-end .tu-b{cursor:pointer}
+.tu .cap{bottom:4%;font-size:1.1em}
+@media (max-width:700px){.tu-card{padding:12px}.tu .cap{font-size:.9em;white-space:normal;width:90%;text-align:center}}
 /* ---------- Update toast ---------- */
 .toast{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:92px;z-index:30;width:min(360px,calc(100vw - 32px));padding:16px;border-radius:18px;
   background:color-mix(in srgb,var(--surface) 86%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid var(--glass-line);box-shadow:0 24px 60px -20px rgba(11,18,32,.45);
@@ -479,7 +577,7 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
   <section class="step">
     <h2><b>3</b>Download</h2>
     <details class="scbox" id="scBox">
-      <summary>ShareChat post IDs <span class="hint" id="scSum"></span></summary>
+      <summary>ShareChat post IDs <span class="hint" id="scSum"></span><button type="button" class="tu-btn" id="tuOpen" title="Watch how to connect and download"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>Tutorial</button></summary>
       <div class="field">
         <label>ShareChat connection <span class="hint" id="scKeyState"></span></label>
         <div class="row" style="gap:8px;align-items:center">
@@ -488,6 +586,7 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
           <span class="hint" id="scConnMsg"></span>
         </div>
         <div id="scSetup">
+        <span class="hint">New here? <a href="#" id="tuOpen2">▶ Watch the 45-second tutorial</a></span>
         <ol class="hint" id="scHow" style="margin:4px 0 0;padding-left:18px;line-height:1.7">
           <li><b>Once per computer:</b> press <kbd>Ctrl/Cmd + Shift + B</kbd> to show the bookmarks bar, then drag <a class="bmk" id="scBmk" href="#" title="Drag me to your bookmarks bar">⭐ Connect ShareChat</a> onto it.</li>
           <li>Click <b>Connect ShareChat</b>. Master Tool opens in a small window (log in if it asks).</li>
@@ -1206,6 +1305,8 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
     if (!stop) show($("msg2"), bad ? "warn" : "info", "ShareChat: " + ok + " saved" + (bad ? ", " + bad + " not saved (see the red notes; tick them and click Download selected to retry)" : "") + (root ? " into “" + (root.name || "your folder") + "”." : " to your Downloads."));
   }
   scKeyUI(); scPresetsUI(); scPreview();
+  $("tuOpen2").addEventListener("click", e => { e.preventDefault(); if (window.svdOpenTutorial) window.svdOpenTutorial(); });
+  $("tuOpen").addEventListener("click", e => { e.preventDefault(); e.stopPropagation(); if (window.svdOpenTutorial) window.svdOpenTutorial(); });
 
   // ----- Clear list / Start over: forget the sheet, rows and list (keeps the ShareChat connection and name settings) -----
   function clearAll(){
@@ -1588,6 +1689,239 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
   new MutationObserver(() => { last = ""; build(); }).observe(scr, { attributes: true, attributeFilter: ["class"] });
 })();
 </script>
+<div class="tu-modal" id="tuModal" hidden role="dialog" aria-modal="true" aria-labelledby="tuTitle">
+  <div class="tu-card">
+    <div class="tu-head"><b id="tuTitle">ShareChat tutorial</b><span>Connect once, then download every post · about 45 seconds</span><button class="ghost tu-x" id="tuClose" aria-label="Close tutorial">✕</button></div>
+    <div class="demo tu" id="tuDemo">
+      <div class="screen" id="tuScreen">
+        <div class="tu-chrome">
+          <div class="tu-tabs"><span class="tu-tab on"><img src="logo.svg" alt="">Sheet Source Downloader</span><span class="tu-tab">Google Sheets</span></div>
+          <div class="tu-addr"><span id="tuUrl">sheet-source-downloader-sharechat.github.io</span></div>
+          <div class="tu-bm" id="tuBm"><span><i></i>My File</span><span><i></i>Video AI</span><span><i style="background:linear-gradient(135deg,#ff5c7a,#ffcf5c)"></i>Master Tool</span><span class="tu-bmnew" id="tuBmNew">⭐ Connect ShareChat</span></div>
+        </div>
+        <div class="tu-page" id="tuPage">
+          <!-- A: connect -->
+          <div class="tu-sc" id="tuA">
+            <div class="tu-panel">
+              <div class="tu-h"><span class="n">3</span>ShareChat post IDs</div>
+              <div class="tu-st" id="tuStatus">ShareChat connection · <b>not connected</b></div>
+              <div class="tu-row"><span class="tu-b" id="tuConnect">Connect ShareChat</span><span class="tu-b gh" id="tuDisc" style="display:none">Disconnect</span></div>
+              <ol class="tu-ol" id="tuSteps">
+                <li><b>Once per computer:</b> show the bookmarks bar, then drag <span class="tu-dash" id="tuDash">⭐ Connect ShareChat</span> onto it.</li>
+                <li>Click <b>Connect ShareChat</b>. Master Tool opens in a small window.</li>
+                <li>In that window, click the <b>⭐ Connect ShareChat</b> bookmark.</li>
+              </ol>
+              <div class="tu-note" id="tuNote">Drag it, don't click it ↑</div>
+            </div>
+          </div>
+          <!-- B: sheet + find + names -->
+          <div class="tu-sc" id="tuB">
+            <div class="tu-panel">
+              <div class="tu-h"><span class="n">1</span>Upload sheet file</div>
+              <div class="tu-drop" id="tuDrop">Drop your sheet here</div>
+              <div class="tu-ticks" id="tuTicks"><span>Top posts</span><span>Action grid</span><span class="off">Read me</span></div>
+              <div class="tu-row"><span class="tu-b" id="tuFind">Find videos</span><span class="tu-count" id="tuCount"><b>51</b> ShareChat posts found</span></div>
+              <div class="tu-list" id="tuList"></div>
+              <div class="tu-pre" id="tuPre"><span class="on">Sheet › Tab folders</span><span id="tuLangP">Language folders</span><span>Post ID only</span></div>
+              <div class="tu-ex" id="tuEx">Example: Downloads/MS_Paid/Top posts/3675495327_Hindi_All.mp4</div>
+            </div>
+            <div class="tu-file" id="tuFile"><i></i>MS_Paid_Acquisition.xlsx</div>
+          </div>
+          <!-- C: download -->
+          <div class="tu-sc" id="tuC">
+            <div class="tu-dlw">
+              <div class="tu-prog"><span>ShareChat · 4 at a time</span><b id="tuDone">0 / 51</b><div class="bar"><i id="tuBar"></i></div><span id="tuEta">Keep this tab open</span>
+                <span class="tu-b" id="tuGo" style="align-self:flex-start;margin-top:.4em">Download selected (51)</span></div>
+              <div class="tu-tree" id="tuTree"></div>
+            </div>
+            <div class="tu-pick" id="tuPick"><b>Choose where to save</b><div class="f on"><i></i>Downloads</div><div class="f"><i></i>Desktop</div><div class="act"><span class="tu-b gh">Cancel</span><span class="tu-b" id="tuSel">Select</span></div></div>
+          </div>
+        </div>
+        <!-- Master Tool pop-up window -->
+        <div class="tu-pop" id="tuPop">
+          <div class="tu-chrome" style="position:relative">
+            <div class="tu-tabs"><span class="tu-tab on">Master Tool</span></div>
+            <div class="tu-addr"><span>master.sharechat.com/posts/grabPost</span></div>
+            <div class="tu-bm"><span><i></i>My File</span><span><i style="background:linear-gradient(135deg,#ff5c7a,#ffcf5c)"></i>Master Tool</span><span class="tu-bmnew" id="tuPopStar" style="opacity:1;transform:none">⭐ Connect ShareChat</span></div>
+          </div>
+          <div class="tu-mt"><div class="tu-mt-side"><i></i><em>PROD</em></div><div class="tu-mt-main"><b>Grab Post</b><div class="tu-mt-in"><span>Post ID</span><span>Search Text</span><i>SEARCH</i></div></div></div>
+          <div class="tu-toast" id="tuToast">ShareChat connected<b>This window will close</b></div>
+        </div>
+        <div class="tu-keys" id="tuKeys"><kbd>Ctrl/⌘</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd><span style="font-size:.7em;opacity:.85">shows the bookmarks bar</span></div>
+        <div class="tu-ghost" id="tuGhost">⭐ Connect ShareChat</div>
+        <div class="tu-end" id="tuEnd"><img src="logo.svg" alt=""><b>That's it.</b><span>Connect once. Then every Post ID downloads, renamed.</span>
+          <div class="tu-row"><span class="tu-b" id="tuEndGo">Connect now</span><span class="tu-b gh" id="tuEndAgain">Watch again</span></div></div>
+        <div class="cursor" id="tuCur"><svg viewBox="0 0 24 24"><path d="M4 2l15 8.5-6.6 1.7L16 20l-3 1.4-3.6-7.6L4 18z"/></svg><i class="ripple"></i></div>
+        <div class="cap" id="tuCap"></div>
+        <button class="bigplay" id="tuBig" aria-label="Play tutorial"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>
+      </div>
+      <div class="ctl">
+        <button class="ctl-b" id="tuPlay" aria-label="Play"><svg class="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg><svg class="i-pause" viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
+        <span class="ctl-t" id="tuTime">0:00 / 0:45</span>
+        <div class="ctl-track"><div class="ctl-fill" id="tuFill"></div><div class="ctl-marks" id="tuMarks"></div><input type="range" id="tuSeek" min="0" max="45000" step="50" value="0" aria-label="Seek tutorial"></div>
+        <button class="ctl-b" id="tuRestart" aria-label="Restart"><svg viewBox="0 0 24 24"><path d="M12 5V2L7 6l5 4V7a5 5 0 11-5 5H5a7 7 0 107-7z"/></svg></button>
+        <button class="ctl-b txt" id="tuSpeed">1×</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+/* ShareChat tutorial: an animated walkthrough in a pop-up (same player as the main walkthrough). */
+(function(){
+  const $ = id => document.getElementById(id);
+  const modal = $("tuModal"); if (!modal) return;
+  const demo = $("tuDemo"), screen = $("tuScreen");
+  const DUR = 45000;
+  const clamp = (x,a,b) => Math.max(a, Math.min(b, x));
+  const prog = (t,a,b) => clamp((t-a)/(b-a), 0, 1);
+  const ease = p => p < .5 ? 2*p*p : 1 - Math.pow(-2*p+2, 2)/2;
+  const CAPS = [
+    [300,4600,"1 · Show the bookmarks bar: Ctrl/⌘ + Shift + B"],
+    [4700,10200,"2 · Drag ⭐ Connect ShareChat up onto the bar (once)"],
+    [10300,13600,"3 · Click Connect ShareChat"],
+    [13700,18800,"4 · In the Master Tool window, click ⭐. Connected!"],
+    [19300,22600,"5 · Upload your sheet (File → Download → .xlsx)"],
+    [22700,26400,"6 · Click Find videos: Post IDs are found by themselves"],
+    [26500,30700,"7 · Choose how files are named"],
+    [31200,35300,"8 · Download selected → pick Downloads once"],
+    [35400,41300,"Videos land renamed, in folders, 4 at a time"]];
+  const CHAPTERS = [4700,10300,13700,19200,26500,31000,41500];
+  const SC = [["tuA",0,19200],["tuB",19200,31000],["tuC",31000,DUR+1]];
+
+  const LIST = [[4,"Hindi · All","3675495327"],[5,"Tamil · All","9802598227"],[7,"Malayalam · Good afternoon","7705663327"],[13,"Hindi · All","3460572917"],[15,"Hindi · Birthday","1165712227"]];
+  $("tuList").innerHTML = LIST.map(r => '<div class="tu-li"><span class="bx">✓</span><span class="r">R'+r[0]+'</span><span>'+r[1]+' · Post '+r[2]+'</span><span class="tg">SHARECHAT</span></div>').join("");
+  const TREE = [["d0","Downloads"],["d1","MS_Paid_Acquisition"],["d1","Hindi"],["d2","3675495327_All.mp4"],["d2","3460572917_All.mp4"],["d2","1165712227_Birthday.mp4"],["d1","Tamil"],["d2","9802598227_All.mp4"],["d1","Malayalam"],["d2","7705663327_Good afternoon.mp4"]];
+  $("tuTree").innerHTML = TREE.map(r => '<div class="'+r[0]+'">'+(r[0]==="d2"?'<span class="v"></span>':'<i></i>')+r[1]+'</div>').join("");
+  $("tuMarks").innerHTML = CHAPTERS.map(c => '<i style="left:'+(c/DUR*100)+'%"></i>').join("");
+  const lis = [...$("tuList").children], tree = [...$("tuTree").children];
+  const cur = $("tuCur"), rip = cur.querySelector(".ripple"), cap = $("tuCap"), ghost = $("tuGhost");
+
+  // cursor path: [time, target]; target = element id or [x%, y%]
+  const PATH = [[4700,[70,80]],[5700,"tuDash"],[6000,"tuDash"],[8300,"tuBmSlot"],[8700,"tuBmSlot"],[10400,"tuBmSlot"],[11200,"tuConnect"],[11600,"tuConnect"],[13800,"tuConnect"],[14900,"tuPopStar"],[15500,"tuPopStar"],
+                [19800,[60,72]],[23200,"tuFind"],[24000,"tuFind"],[27000,"tuFind"],[27800,"tuLangP"],[28300,"tuLangP"],
+                [31300,[50,80]],[32200,"tuGo"],[32700,"tuGo"],[33300,"tuSel"],[34100,"tuSel"],[35500,[80,85]]];
+  const CLICKS = [6000,11600,15500,24000,28300,32700,34100];
+  const DRAG = [6000,8400];
+  function ptFor(target){
+    if (Array.isArray(target)) return [target[0]/100*screen.clientWidth, target[1]/100*screen.clientHeight];
+    let el = $(target);
+    if (target === "tuBmSlot") el = $("tuBmNew");
+    const a = el.getBoundingClientRect(), s = screen.getBoundingClientRect();
+    const sx = screen.clientWidth / s.width || 1;
+    return [((a.left + a.width*0.5) - s.left)*sx, ((a.top + a.height*0.6) - s.top)*sx];
+  }
+  function cursorAt(t){
+    let i = 0; while (i < PATH.length - 1 && t > PATH[i+1][0]) i++;
+    const A = PATH[i], B = PATH[Math.min(i+1, PATH.length-1)];
+    const pa = ptFor(A[1]), pb = ptFor(B[1]); const k = B[0] === A[0] ? 1 : ease(prog(t,A[0],B[0]));
+    return [pa[0] + (pb[0]-pa[0])*k, pa[1] + (pb[1]-pa[1])*k];
+  }
+
+  function render(t){
+    SC.forEach(([id,a,b]) => { const o = Math.min(a === 0 ? 1 : prog(t,a-1,a+400), 1 - prog(t,b-400,b)); const el = $(id); el.style.opacity = o; el.style.visibility = o > 0.01 ? "visible" : "hidden"; });
+    const c = CAPS.find(x => t >= x[0] && t < x[1]);
+    if (c){ if (cap.textContent !== c[2]) cap.textContent = c[2]; cap.style.opacity = 1; } else cap.style.opacity = 0;
+    $("tuUrl").textContent = "sheet-source-downloader-sharechat.github.io";
+
+    // 1 · keys + bookmarks bar slides in
+    const kp = Math.min(prog(t,800,1200), 1 - prog(t,3900,4300));
+    $("tuKeys").style.opacity = kp;
+    $("tuBm").style.height = (ease(prog(t,2600,3100)) * 2) + "em";
+    // 2 · drag
+    $("tuNote").style.opacity = Math.min(prog(t,5900,6200), 1 - prog(t,8600,8900));
+    const dragging = t >= DRAG[0] && t < DRAG[1];
+    ghost.style.opacity = dragging ? 1 : 0;
+    const bp = ease(prog(t,8400,8800));
+    $("tuBmNew").style.opacity = bp; $("tuBmNew").style.transform = "scale(" + (0.6 + 0.4*bp) + ")";
+    // 3 · connect → pop-up
+    $("tuConnect").classList.toggle("press", t >= 11600 && t < 11800);
+    const pp = Math.min(ease(prog(t,11900,12500)), 1 - ease(prog(t,16900,17400)));
+    $("tuPop").style.opacity = pp; $("tuPop").style.transform = "scale(" + (0.85 + 0.15*pp) + ")"; $("tuPop").style.visibility = pp > 0.01 ? "visible" : "hidden";
+    // 4 · toast + connected
+    const tp = Math.min(prog(t,15700,16000), 1 - prog(t,16900,17200));
+    $("tuToast").style.opacity = tp; $("tuToast").style.transform = "translate(-50%,-50%) scale(" + (0.9 + 0.1*tp) + ")";
+    const on = t >= 17300;
+    $("tuStatus").innerHTML = on ? 'ShareChat connection · <b class="ok">connected as you ✓</b>' : 'ShareChat connection · <b>not connected</b>';
+    $("tuConnect").textContent = on ? "Reconnect" : "Connect ShareChat"; $("tuConnect").classList.toggle("gh", on);
+    $("tuDisc").style.display = on ? "" : "none"; $("tuSteps").style.display = on ? "none" : "";
+    // 5 · file flies into drop zone
+    const fp = ease(prog(t,20000,21400));
+    const f = $("tuFile"); f.style.opacity = t >= 19900 && t < 21500 ? 1 : 0;
+    const drop = $("tuDrop").getBoundingClientRect(), sb = screen.getBoundingClientRect(), sx = screen.clientWidth / sb.width || 1;
+    const tx = (drop.left - sb.left + drop.width/2)*sx - f.offsetWidth/2, ty = (drop.top - sb.top)*sx;
+    f.style.left = (screen.clientWidth*0.72 + (tx - screen.clientWidth*0.72)*fp) + "px"; f.style.top = (screen.clientHeight*0.82 + (ty - screen.clientHeight*0.82)*fp) + "px";
+    const got = t >= 21400;
+    $("tuDrop").classList.toggle("got", got); $("tuDrop").textContent = got ? "✓ MS_Paid_Acquisition.xlsx · 11 tabs" : "Drop your sheet here";
+    $("tuTicks").style.opacity = prog(t,21700,22100);
+    // 6 · find
+    $("tuFind").classList.toggle("press", t >= 24000 && t < 24200);
+    $("tuCount").style.opacity = prog(t,24300,24600);
+    $("tuList").style.opacity = prog(t,24200,24400);
+    lis.forEach((li,k) => { const p = prog(t,24400+k*220,24700+k*220); li.style.opacity = p; li.style.transform = "translateY(" + ((1-p)*0.4) + "em)"; });
+    // 7 · names
+    const lang = t >= 28300;
+    [...$("tuPre").children].forEach((s,k) => s.classList.toggle("on", lang ? k === 1 : k === 0));
+    $("tuEx").textContent = lang ? "Example: Downloads/Hindi/3675495327_All.mp4" : "Example: Downloads/MS_Paid/Top posts/3675495327_Hindi_All.mp4";
+    // 8 · download
+    $("tuGo").classList.toggle("press", t >= 32700 && t < 32900);
+    const kp2 = Math.min(ease(prog(t,32900,33300)), 1 - prog(t,34200,34500));
+    $("tuPick").style.opacity = kp2; $("tuPick").style.transform = "scale(" + (0.9 + 0.1*kp2) + ")";
+    $("tuSel").classList.toggle("press", t >= 34100 && t < 34300);
+    const dp = prog(t,34600,41000);
+    $("tuDone").textContent = Math.round(dp*51) + " / 51"; $("tuBar").style.width = (dp*100) + "%";
+    $("tuEta").textContent = dp >= 1 ? "✓ All saved" : "Keep this tab open";
+    tree.forEach((r,k) => { const p = prog(t,34700+k*520,35000+k*520); r.style.opacity = p; r.style.transform = "translateX(" + ((1-p)*-0.5) + "em)"; });
+    // end card
+    const ep = prog(t,41500,42100);
+    $("tuEnd").style.opacity = ep; $("tuEnd").style.visibility = ep > 0.01 ? "visible" : "hidden";
+
+    // cursor + drag ghost
+    const show = t >= 4700 && t < 41300 && !(t > 18800 && t < 19700) && !(t > 30800 && t < 31200);
+    cur.style.opacity = show ? 1 : 0;
+    if (show){
+      const [x,y] = cursorAt(t);
+      cur.style.transform = "translate(" + x + "px," + y + "px)";
+      if (dragging) ghost.style.transform = "translate(" + (x + 6) + "px," + (y + 4) + "px)";
+      const ck = CLICKS.find(v => t >= v && t < v + 420);
+      if (ck !== undefined){ const p = prog(t,ck,ck+420); rip.style.opacity = 1 - p; rip.style.transform = "scale(" + (0.3 + p*1.4) + ")"; } else rip.style.opacity = 0;
+    }
+    $("tuFill").style.width = (t/DUR*100) + "%"; $("tuSeek").value = t;
+    const fm = ms => { const s = Math.floor(ms/1000); return Math.floor(s/60) + ":" + String(s%60).padStart(2,"0"); };
+    $("tuTime").textContent = fm(t) + " / " + fm(DUR);
+  }
+
+  let t = 0, playing = false, last = 0, speed = 1, raf = 0;
+  function frame(now){ if (!playing) return; t += (now - last) * speed; last = now; if (t >= DUR){ t = DUR; render(t); pause(); return; } render(t); raf = requestAnimationFrame(frame); }
+  function play(){ if (t >= DUR) t = 0; playing = true; demo.classList.add("playing","started"); last = performance.now(); raf = requestAnimationFrame(frame); $("tuPlay").setAttribute("aria-label","Pause"); }
+  function pause(){ playing = false; cancelAnimationFrame(raf); demo.classList.remove("playing"); $("tuPlay").setAttribute("aria-label","Play"); }
+  const toggle = () => playing ? pause() : play();
+  $("tuPlay").onclick = toggle; $("tuBig").onclick = e => { e.stopPropagation(); play(); };
+  screen.addEventListener("click", e => { if (!e.target.closest(".tu-end")) toggle(); });
+  $("tuRestart").onclick = () => { t = 0; render(0); play(); };
+  $("tuSpeed").onclick = () => { speed = speed === 1 ? 1.5 : speed === 1.5 ? 2 : 1; $("tuSpeed").textContent = speed + "×"; };
+  $("tuSeek").addEventListener("input", e => { t = +e.target.value; demo.classList.add("started"); render(t); });
+  $("tuEndAgain").onclick = e => { e.stopPropagation(); t = 0; render(0); play(); };
+  $("tuEndGo").onclick = e => { e.stopPropagation(); close(); const box = $("scBox"); if (box){ box.open = true; box.scrollIntoView({behavior:"smooth", block:"center"}); } const b = $("scConnect"); if (b) setTimeout(() => b.focus(), 500); };
+
+  let lastFocus = null;
+  function open(){ lastFocus = document.activeElement; modal.hidden = false; document.body.style.overflow = "hidden"; t = 0; requestAnimationFrame(() => { render(0); if (!matchMedia("(prefers-reduced-motion: reduce)").matches) setTimeout(play, 350); }); $("tuClose").focus(); }
+  function close(){ pause(); modal.hidden = true; document.body.style.overflow = ""; if (lastFocus && lastFocus.focus) lastFocus.focus(); }
+  window.svdOpenTutorial = open;
+  $("tuClose").onclick = close;
+  modal.addEventListener("click", e => { if (e.target === modal) close(); });
+  document.addEventListener("keydown", e => {
+    if (modal.hidden) return;
+    if (e.key === "Escape"){ close(); return; }
+    if (e.target.closest("button,input")) return;
+    if (e.code === "Space"){ e.preventDefault(); toggle(); }
+    if (e.code === "ArrowRight"){ t = Math.min(DUR, t + 5000); render(t); }
+    if (e.code === "ArrowLeft"){ t = Math.max(0, t - 5000); render(t); }
+  });
+  addEventListener("resize", () => { if (!modal.hidden) render(t); });
+  document.addEventListener("visibilitychange", () => { if (document.hidden && playing) pause(); });
+})();
+</script>
+
 <div class="toast" id="toast" hidden role="status" aria-live="polite">
   <div class="t-head"><img src="logo.svg" alt=""><div><div class="t-k" id="tKicker">Update available</div><div class="t-title" id="tTitle"></div></div></div>
   <ul id="tNotes"></ul>
