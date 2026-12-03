@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
 <link rel="apple-touch-icon" href="icon-192.png">
-<script>window.APP_VERSION = "2.4.0";</script>
+<script>window.APP_VERSION = "2.4.1";</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -1119,7 +1119,7 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
   // ===== ShareChat post IDs: key, file names, download =====
   const SC_API = "https://tools-api-service.sharechat.com/tool6";
   const SC_PRESETS = [
-    ["{lang}/{category}/{postId}", "Language › Category folders"],
+    ["{lang}/{category}/{postId}_{lang}_{category}", "Language › Category folders"],
     ["{sheet}/{tab}/{postId}_{name}", "Sheet › Tab folders"],
     ["{lang}/{postId}_{category}", "Language folders"],
     ["{tab}/{row}_{postId}", "Tab folder, row first"],
@@ -1196,9 +1196,9 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
   function scAutoPattern(){
     const sc = items.filter(i => i.kind === "sc");
     const hasLang = sc.some(i => i.lang), hasCat = sc.some(i => i.cat);
-    if (!sc.length || (hasLang && hasCat)) return ["{lang}/{category}/{postId}", "Lang › Category"];
-    if (hasLang) return ["{lang}/{postId}_{name}", "Lang"];
-    if (hasCat) return ["{category}/{postId}_{name}", "Category"];
+    if (!sc.length || (hasLang && hasCat)) return ["{lang}/{category}/{postId}_{lang}_{category}", "Lang › Category"];
+    if (hasLang) return ["{lang}/{postId}_{lang}", "Lang"];
+    if (hasCat) return ["{category}/{postId}_{category}", "Category"];
     return ["{sheet}/{tab}/{postId}_{name}", "Sheet › Tab (no Lang/Category columns found)"];
   }
   function scApplyAuto(){
@@ -1666,7 +1666,7 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
               <div class="tu-row"><span class="tu-b" id="tuFind">Find videos</span><span class="tu-count" id="tuCount"><b>51</b> ShareChat posts found</span></div>
               <div class="tu-list" id="tuList"></div>
               <div class="tu-pre" id="tuPre"><span class="on">✨ Auto from sheet</span><span id="tuLangP">Language folders</span><span>Post ID only</span></div>
-              <div class="tu-ex" id="tuEx">Auto from your sheet (Lang › Category) · Example: Downloads/Hindi/Birthday/1165712227.mp4</div>
+              <div class="tu-ex" id="tuEx">Auto from your sheet (Lang › Category) · Example: Downloads/Hindi/Birthday/1165712227_Hindi_Birthday.mp4</div>
             </div>
             <div class="tu-file" id="tuFile"><i></i>MS_Paid_Acquisition.xlsx</div>
           </div>
@@ -1733,7 +1733,7 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
 
   const LIST = [[4,"Hindi · All","3675495327"],[5,"Tamil · All","9802598227"],[7,"Malayalam · Good afternoon","7705663327"],[13,"Hindi · All","3460572917"],[15,"Hindi · Birthday","1165712227"]];
   $("tuList").innerHTML = LIST.map(r => '<div class="tu-li"><span class="bx">✓</span><span class="r">R'+r[0]+'</span><span>'+r[1]+' · Post '+r[2]+'</span><span class="tg">SHARECHAT</span></div>').join("");
-  const TREE = [["d0","Downloads"],["d1","Hindi"],["d2f","All"],["d3","3675495327.mp4"],["d2f","Birthday"],["d3","1165712227.mp4"],["d2f","भक्ति"],["d3","3662390517.mp4"],["d1","Tamil"],["d2f","All"],["d3","9802598227.mp4"]];
+  const TREE = [["d0","Downloads"],["d1","Hindi"],["d2f","All"],["d3","3675495327_Hindi_All.mp4"],["d2f","Birthday"],["d3","1165712227_Hindi_Birthday.mp4"],["d2f","भक्ति"],["d3","3662390517_Hindi_भक्ति.mp4"],["d1","Tamil"],["d2f","All"],["d3","9802598227_Tamil_All.mp4"]];
   $("tuTree").innerHTML = TREE.map(r => '<div class="'+r[0]+'">'+(r[0]==="d3"?'<span class="v"></span>':'<i></i>')+r[1]+'</div>').join("");
   $("tuMarks").innerHTML = CHAPTERS.map(c => '<i style="left:'+(c/DUR*100)+'%"></i>').join("");
   const lis = [...$("tuList").children], tree = [...$("tuTree").children];
@@ -1804,7 +1804,7 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
     // 7 · names
     const lang = false;
     [...$("tuPre").children].forEach((s,k) => s.classList.toggle("on", lang ? k === 1 : k === 0));
-    $("tuEx").textContent = lang ? "Example: Downloads/Hindi/1165712227_Birthday.mp4" : "Auto from your sheet (Lang › Category) · Example: Downloads/Hindi/Birthday/1165712227.mp4";
+    $("tuEx").textContent = lang ? "Example: Downloads/Hindi/1165712227_Birthday.mp4" : "Auto from your sheet (Lang › Category) · Example: Downloads/Hindi/Birthday/1165712227_Hindi_Birthday.mp4";
     // 8 · download
     $("tuGo").classList.toggle("press", t >= 32700 && t < 32900);
     const kp2 = Math.min(ease(prog(t,32900,33300)), 1 - prog(t,34200,34500));

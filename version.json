@@ -1,8 +1,8 @@
 {
-  "version": "2.4.0",
+  "version": "2.4.1",
   "title": "Folders straight from your sheet",
   "notes": [
-    "ShareChat videos now go into folders from your sheet: Language › Category (e.g. Hindi/Birthday/1165712227.mp4)",
+    "ShareChat videos go into folders from your sheet, named PostID_Language_Category (e.g. Hindi/Birthday/1165712227_Hindi_Birthday.mp4)",
     "✨ Auto from sheet is the default; pick another pattern any time",
     "New ▶ Tutorial button on the ShareChat box: a 45-second walkthrough of connecting (drag ⭐, click Connect) and downloading",
     "New Clear list button (above the list) and Start over (in step 1): start fresh any time. Your ShareChat connection and name settings stay"
