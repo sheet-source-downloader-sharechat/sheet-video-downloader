@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
 <link rel="apple-touch-icon" href="icon-192.png">
-<script>window.APP_VERSION = "2.1.0";</script>
+<script>window.APP_VERSION = "2.2.0";</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -441,6 +441,7 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
       </div>
     </div>
     <div id="msg1" hidden></div>
+    <div><button class="ghost" id="startOver" type="button" hidden>Start over (clear everything)</button></div>
   </section>
 
   <section class="step">
@@ -888,7 +889,7 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
   const dlable = () => items.filter(i => i.kind==="drive" || i.kind==="direct" || i.kind==="sc");
 
   function render(){
-    window.__svdBusy = running; saveState();
+    window.__svdBusy = running; saveState(); if (typeof startOverUI === "function" && $("startOver")) try{ startOverUI(); }catch(e){}
     const box=$("results"); box.innerHTML="";
     if (!items.length){ box.innerHTML='<p class="hint">Links from the chosen rows will appear here.</p>'; $("bar").hidden=true; return; }
     const dl=dlable();
@@ -900,7 +901,8 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
     const selN=dl.filter(i=>i.sel).length;
     const st=document.createElement("span"); st.textContent=selN+" of "+dl.length+" selected";
     const mk=(t,fn)=>{const b=document.createElement("button");b.className="ghost";b.textContent=t;b.onclick=()=>{fn();render();};return b;};
-    selbar.append(st, mk("Select all",()=>dl.forEach(i=>i.sel=true)), mk("Select none",()=>dl.forEach(i=>i.sel=false)), mk("Untick started",()=>dl.forEach(i=>{if(i.done)i.sel=false;})));
+    const clr=document.createElement("button"); clr.className="ghost"; clr.textContent="Clear list"; clr.title="Start fresh: clears the list, the sheet and the row choices"; clr.style.marginLeft="auto"; clr.style.color="var(--bad)"; clr.onclick=clearAll;
+    selbar.append(st, mk("Select all",()=>dl.forEach(i=>i.sel=true)), mk("Select none",()=>dl.forEach(i=>i.sel=false)), mk("Untick started",()=>dl.forEach(i=>{if(i.done)i.sel=false;})), clr);
     let blockbar=null;
     const tabNames=[...new Set(items.map(i=>i.tab).filter(Boolean))], multiTab=tabNames.length>1;
     if (multiTab){
@@ -1201,12 +1203,32 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
   }
   scKeyUI(); scPresetsUI(); scPreview();
 
+  // ----- Clear list / Start over: forget the sheet, rows and list (keeps the ShareChat connection and name settings) -----
+  function clearAll(){
+    if (running){ alert("Downloads are still running. Wait until they finish, then clear."); return; }
+    if (items.length && !confirm("Clear the list and start fresh?\n\nThe sheet, row choices and this list are removed. Files you already downloaded stay where they are. Your ShareChat connection and file-name settings stay.")) return;
+    items = []; blocks = []; sheetName = ""; wb = null;
+    FORM.forEach(k => { const el = $(k); if (el.tagName === "SELECT") el.selectedIndex = 0; else el.value = ""; });
+    $("fileIn").value = ""; $("tabPick").innerHTML = ""; $("tab").innerHTML = ""; $("tabField").hidden = true; $("tabCount").textContent = "";
+    const drop = $("drop"); if (drop && drop.dataset.orig) drop.innerHTML = drop.dataset.orig;
+    ["msg1","msg2"].forEach(k => { const m = $(k); if (m){ m.hidden = true; m.textContent = ""; } });
+    try{ localStorage.removeItem("svd.state"); }catch(e){}
+    render(); saveState(); startOverUI();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  function startOverUI(){ $("startOver").hidden = !(items.length || wb || $("sheetUrl").value.trim()); }
+  $("startOver").onclick = clearAll;
+  if ($("drop")) $("drop").dataset.orig = $("drop").innerHTML;
+  $("sheetUrl").addEventListener("input", startOverUI);
+  $("fileIn").addEventListener("change", () => setTimeout(startOverUI, 300));
+
   // restore the last list (ticks, started rows, blocks) after a refresh
   if (Array.isArray(saved.items) && saved.items.length){
     items = saved.items; blocks = Array.isArray(saved.blocks) ? saved.blocks : []; sheetName = saved.sheetName || "";
     if (saved.msg2 && saved.msg2.text){ const m2=$("msg2"); m2.hidden=false; m2.className=saved.msg2.cls||"msg info"; m2.textContent=saved.msg2.text; }
     render();
   }
+  startOverUI();
 
   // ----- Sort downloaded files into one folder per tab (no sign-in: works on the files already in Downloads) -----
   const norm = t => String(t||"").toLowerCase().replace(/\.(mp4|mov|m4v|mkv|webm|avi|mxf|wmv|3gp)$/i,"").replace(/\s*\(\d+\)$/,"").replace(/[^a-z0-9]+/g,"");
