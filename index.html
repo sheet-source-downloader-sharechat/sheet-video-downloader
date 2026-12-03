@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
 <link rel="apple-touch-icon" href="icon-192.png">
-<script>window.APP_VERSION = "2.3.0";</script>
+<script>window.APP_VERSION = "2.3.1";</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -1612,83 +1612,6 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
   document.addEventListener("visibilitychange", () => { if (document.hidden && playing) pause(); });
 })();
 </script>
-<script>
-/* Curved screen: smooth curved top/bottom edges with properly rounded corners, drawn for the screen's real size. */
-(function(){
-  const scr = document.getElementById("dScreen"); if (!scr) return;
-  const NS = "http://www.w3.org/2000/svg";
-  const bez = document.createElementNS(NS, "svg"); bez.setAttribute("class", "bezel"); bez.setAttribute("aria-hidden", "true");
-  const bp = document.createElementNS(NS, "path"); bez.appendChild(bp); scr.appendChild(bez);
-  function shape(){
-    const W = scr.clientWidth, H = scr.clientHeight;
-    if (!W || !H || matchMedia("(max-width:700px)").matches){ scr.classList.remove("curved"); scr.style.webkitMaskImage = scr.style.maskImage = ""; return; }
-    const d = Math.round(H * 0.034), r = Math.round(Math.min(34, W * 0.028));
-    const y = x => 4 * d * (x / W) * (1 - x / W);              // top edge dips by d at the centre
-    const s = x => 4 * d * (1 - 2 * x / W) / W;                 // slope of the top edge
-    const cy = y(r) + s(r) * (W / 2 - r);                       // control point for the edge between the corners
-    const top = `M0 ${r + y(0)} C0 ${r * 0.45} ${r * 0.45} ${y(r) - s(r) * r * 0.55} ${r} ${y(r)} Q${W / 2} ${cy} ${W - r} ${y(W - r)} C${W - r * 0.45} ${y(W - r) + s(r) * r * 0.55} ${W} ${r * 0.45} ${W} ${r}`;
-    const bot = `L${W} ${H - r} C${W} ${H - r * 0.45} ${W - r * 0.45} ${H - y(r) + s(r) * r * 0.55} ${W - r} ${H - y(W - r)} Q${W / 2} ${H - cy} ${r} ${H - y(r)} C${r * 0.45} ${H - y(r) + s(r) * r * 0.55} 0 ${H - r * 0.45} 0 ${H - r} Z`;
-    const path = top + " " + bot;
-    const svg = `<svg xmlns='${NS}' width='${W}' height='${H}' viewBox='0 0 ${W} ${H}'><path d='${path}' fill='black'/></svg>`;
-    const url = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
-    scr.style.webkitMaskImage = url; scr.style.maskImage = url;
-    scr.style.webkitMaskSize = scr.style.maskSize = "100% 100%";
-    scr.style.webkitMaskRepeat = scr.style.maskRepeat = "no-repeat";
-    bez.setAttribute("viewBox", `0 0 ${W} ${H}`); bp.setAttribute("d", path);
-    scr.classList.add("curved");
-  }
-  shape();
-  if ("ResizeObserver" in window) new ResizeObserver(shape).observe(scr); else addEventListener("resize", shape);
-})();
-</script>
-<script>
-/* Bend the screen content so it follows the curve (Chrome/Edge). Content is squeezed toward the
-   middle exactly as much as the top and bottom edges dip, so lines inside bow with the frame. */
-(function(){
-  const scr = document.getElementById("dScreen"); if (!scr) return;
-  const chromium = !!(window.chrome || /Chrome|Edg\//.test(navigator.userAgent)) && !/Firefox/.test(navigator.userAgent);
-  if (!chromium) return;
-  const NS = "http://www.w3.org/2000/svg";
-  // wrap everything that should bend
-  const wrap = document.createElement("div"); wrap.className = "bend";
-  [...scr.children].forEach(el => { if (!el.matches(".bezel,.bigplay,.ask")) wrap.appendChild(el); });
-  scr.insertBefore(wrap, scr.firstChild);
-  const defs = document.createElementNS(NS, "svg"); defs.setAttribute("width", "0"); defs.setAttribute("height", "0"); defs.setAttribute("aria-hidden", "true");
-  defs.style.position = "absolute";
-  defs.innerHTML = '<filter id="bendF" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB" primitiveUnits="userSpaceOnUse"><feImage id="bendMap" x="0" y="0" preserveAspectRatio="none" result="m"/><feDisplacementMap id="bendD" in="SourceGraphic" in2="m" xChannelSelector="R" yChannelSelector="G"/></filter>';
-  document.body.appendChild(defs);
-  const img = defs.querySelector("#bendMap"), disp = defs.querySelector("#bendD");
-  let last = "";
-  function build(){
-    const W = scr.clientWidth, H = scr.clientHeight;
-    if (!W || !H || !scr.classList.contains("curved")){ wrap.style.filter = ""; return; }
-    const key = W + "x" + H; if (key === last) return; last = key;
-    const d = Math.round(H * 0.034);
-    const S = Math.ceil(d * 2.6);                       // displacement range in px
-    const mw = 512, mh = 256;                             // low-res map; the bend is smooth
-    const c = document.createElement("canvas"); c.width = mw; c.height = mh;
-    const g = c.getContext("2d"), id = g.createImageData(mw, mh), px = id.data;
-    for (let j = 0; j < mh; j++){
-      const yy = (j + 0.5) / mh * H;
-      for (let i = 0; i < mw; i++){
-        const t = (i + 0.5) / mw, dip = 4 * d * t * (1 - t);
-        const k = H / (H - 2 * dip) - 1;                  // how much to stretch toward the edges
-        const dy = (yy - H / 2) * k;                      // sample further from the middle
-        const o = (j * mw + i) * 4;
-        px[o] = 128; px[o + 1] = Math.max(0, Math.min(255, Math.round(128 + dy / S * 255))); px[o + 2] = 128; px[o + 3] = 255;
-      }
-    }
-    g.putImageData(id, 0, 0);
-    img.setAttribute("href", c.toDataURL("image/png"));
-    img.setAttribute("width", W); img.setAttribute("height", H);
-    disp.setAttribute("scale", S);
-    wrap.style.filter = "url(#bendF)";
-  }
-  build();
-  if ("ResizeObserver" in window) new ResizeObserver(() => requestAnimationFrame(build)).observe(scr); else addEventListener("resize", build);
-  new MutationObserver(() => { last = ""; build(); }).observe(scr, { attributes: true, attributeFilter: ["class"] });
-})();
-</script>
 <div class="tu-modal" id="tuModal" hidden role="dialog" aria-modal="true" aria-labelledby="tuTitle">
   <div class="tu-card">
     <div class="tu-head"><b id="tuTitle">ShareChat tutorial</b><span>Connect once, then download every post · about 45 seconds</span><button class="ghost tu-x" id="tuClose" aria-label="Close tutorial">✕</button></div>
@@ -1920,6 +1843,83 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
   addEventListener("resize", () => { if (!modal.hidden) render(t); });
   document.addEventListener("visibilitychange", () => { if (document.hidden && playing) pause(); });
 })();
+</script>
+<script>
+/* Curved screen: smooth curved top/bottom edges with properly rounded corners, drawn for the screen's real size. */
+["dScreen","tuScreen"].forEach(function(sid){
+  const scr = document.getElementById(sid); if (!scr) return;
+  const NS = "http://www.w3.org/2000/svg";
+  const bez = document.createElementNS(NS, "svg"); bez.setAttribute("class", "bezel"); bez.setAttribute("aria-hidden", "true");
+  const bp = document.createElementNS(NS, "path"); bez.appendChild(bp); scr.appendChild(bez);
+  function shape(){
+    const W = scr.clientWidth, H = scr.clientHeight;
+    if (!W || !H || matchMedia("(max-width:700px)").matches){ scr.classList.remove("curved"); scr.style.webkitMaskImage = scr.style.maskImage = ""; return; }
+    const d = Math.round(H * 0.034), r = Math.round(Math.min(34, W * 0.028));
+    const y = x => 4 * d * (x / W) * (1 - x / W);              // top edge dips by d at the centre
+    const s = x => 4 * d * (1 - 2 * x / W) / W;                 // slope of the top edge
+    const cy = y(r) + s(r) * (W / 2 - r);                       // control point for the edge between the corners
+    const top = `M0 ${r + y(0)} C0 ${r * 0.45} ${r * 0.45} ${y(r) - s(r) * r * 0.55} ${r} ${y(r)} Q${W / 2} ${cy} ${W - r} ${y(W - r)} C${W - r * 0.45} ${y(W - r) + s(r) * r * 0.55} ${W} ${r * 0.45} ${W} ${r}`;
+    const bot = `L${W} ${H - r} C${W} ${H - r * 0.45} ${W - r * 0.45} ${H - y(r) + s(r) * r * 0.55} ${W - r} ${H - y(W - r)} Q${W / 2} ${H - cy} ${r} ${H - y(r)} C${r * 0.45} ${H - y(r) + s(r) * r * 0.55} 0 ${H - r * 0.45} 0 ${H - r} Z`;
+    const path = top + " " + bot;
+    const svg = `<svg xmlns='${NS}' width='${W}' height='${H}' viewBox='0 0 ${W} ${H}'><path d='${path}' fill='black'/></svg>`;
+    const url = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+    scr.style.webkitMaskImage = url; scr.style.maskImage = url;
+    scr.style.webkitMaskSize = scr.style.maskSize = "100% 100%";
+    scr.style.webkitMaskRepeat = scr.style.maskRepeat = "no-repeat";
+    bez.setAttribute("viewBox", `0 0 ${W} ${H}`); bp.setAttribute("d", path);
+    scr.classList.add("curved");
+  }
+  shape();
+  if ("ResizeObserver" in window) new ResizeObserver(shape).observe(scr); else addEventListener("resize", shape);
+});
+</script>
+<script>
+/* Bend the screen content so it follows the curve (Chrome/Edge). Content is squeezed toward the
+   middle exactly as much as the top and bottom edges dip, so lines inside bow with the frame. */
+["dScreen","tuScreen"].forEach(function(sid){
+  const scr = document.getElementById(sid); if (!scr) return;
+  const chromium = !!(window.chrome || /Chrome|Edg\//.test(navigator.userAgent)) && !/Firefox/.test(navigator.userAgent);
+  if (!chromium) return;
+  const NS = "http://www.w3.org/2000/svg";
+  // wrap everything that should bend
+  const wrap = document.createElement("div"); wrap.className = "bend";
+  [...scr.children].forEach(el => { if (!el.matches(".bezel,.bigplay,.ask")) wrap.appendChild(el); });
+  scr.insertBefore(wrap, scr.firstChild);
+  const defs = document.createElementNS(NS, "svg"); defs.setAttribute("width", "0"); defs.setAttribute("height", "0"); defs.setAttribute("aria-hidden", "true");
+  defs.style.position = "absolute";
+  defs.innerHTML = '<filter id="bendF-'+sid+'" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB" primitiveUnits="userSpaceOnUse"><feImage id="bendMap-'+sid+'" x="0" y="0" preserveAspectRatio="none" result="m"/><feDisplacementMap id="bendD-'+sid+'" in="SourceGraphic" in2="m" xChannelSelector="R" yChannelSelector="G"/></filter>';
+  document.body.appendChild(defs);
+  const img = defs.querySelector("#bendMap-"+sid), disp = defs.querySelector("#bendD-"+sid);
+  let last = "";
+  function build(){
+    const W = scr.clientWidth, H = scr.clientHeight;
+    if (!W || !H || !scr.classList.contains("curved")){ wrap.style.filter = ""; return; }
+    const key = W + "x" + H; if (key === last) return; last = key;
+    const d = Math.round(H * 0.034);
+    const S = Math.ceil(d * 2.6);                       // displacement range in px
+    const mw = 512, mh = 256;                             // low-res map; the bend is smooth
+    const c = document.createElement("canvas"); c.width = mw; c.height = mh;
+    const g = c.getContext("2d"), id = g.createImageData(mw, mh), px = id.data;
+    for (let j = 0; j < mh; j++){
+      const yy = (j + 0.5) / mh * H;
+      for (let i = 0; i < mw; i++){
+        const t = (i + 0.5) / mw, dip = 4 * d * t * (1 - t);
+        const k = H / (H - 2 * dip) - 1;                  // how much to stretch toward the edges
+        const dy = (yy - H / 2) * k;                      // sample further from the middle
+        const o = (j * mw + i) * 4;
+        px[o] = 128; px[o + 1] = Math.max(0, Math.min(255, Math.round(128 + dy / S * 255))); px[o + 2] = 128; px[o + 3] = 255;
+      }
+    }
+    g.putImageData(id, 0, 0);
+    img.setAttribute("href", c.toDataURL("image/png"));
+    img.setAttribute("width", W); img.setAttribute("height", H);
+    disp.setAttribute("scale", S);
+    wrap.style.filter = "url(#bendF-" + sid + ")";
+  }
+  build();
+  if ("ResizeObserver" in window) new ResizeObserver(() => requestAnimationFrame(build)).observe(scr); else addEventListener("resize", build);
+  new MutationObserver(() => { last = ""; build(); }).observe(scr, { attributes: true, attributeFilter: ["class"] });
+});
 </script>
 
 <div class="toast" id="toast" hidden role="status" aria-live="polite">
