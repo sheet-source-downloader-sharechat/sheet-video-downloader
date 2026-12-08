@@ -1,9 +1,9 @@
 {
-  "version": "2.4.3",
-  "title": "Fewer false \"Didn't start\" and no duplicates",
+  "version": "2.5.0",
+  "title": "Only download what's pending",
   "notes": [
-    "Files saved through Chrome's Save box are no longer marked Didn't start",
-    "Failed rows aren't re-ticked automatically, so nothing downloads twice",
-    "The same Drive file listed twice in a tab is downloaded once; the list says how many rows and videos it found"
+    "The app remembers which videos this computer already downloaded",
+    "Next time you load the same sheet, those rows show Downloaded before and are unticked, so only pending videos download",
+    "Untick Skip videos I've already downloaded, or click Forget download history, to get everything again"
   ]
 }

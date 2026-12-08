@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
 <link rel="apple-touch-icon" href="icon-192.png">
-<script>window.APP_VERSION = "2.4.3";</script>
+<script>window.APP_VERSION = "2.5.0";</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -569,7 +569,7 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
       </div>
     </div>
     <span class="hint">With an uploaded file, leave everything empty to get <b>every row of every ticked tab</b>. To narrow it down, pick a block with <b>From</b> and <b>To</b> (blank To means the last row), or type exact rows like <code>3-5, 18</code> (exact rows win). Add a word such as your name to keep only rows where it appears; case doesn't matter. With a sheet link, enter a To row.</span>
-    <div class="row"><button id="findBtn" class="primary">Find videos</button></div>
+    <div class="row" style="align-items:center;gap:16px"><button id="findBtn" class="primary">Find videos</button><label class="autosort" title="The app remembers every video it sent to Chrome on this computer"><input type="checkbox" id="skipDone" checked> Skip videos I've already downloaded</label></div>
     <div id="msg2" hidden></div>
     <div class="msg info" id="sortNote" hidden></div>
   </section>
@@ -831,7 +831,14 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
   }
 
   // ----- row blocks -----
-  let blocks = [], dupSkip = 0;
+  let blocks = [], dupSkip = 0, prevSkip = 0;
+  // download history on this computer: Drive file IDs and ShareChat post IDs already sent, so a re-run only gets what's pending
+  const HIST = "svd.hist";
+  function histGet(){ try{ return JSON.parse(localStorage.getItem(HIST) || "{}") || {}; }catch(e){ return {}; } }
+  function histSet(h){ try{ localStorage.setItem(HIST, JSON.stringify(h)); }catch(e){} }
+  function histKey(it){ return it.kind === "sc" ? "sc:" + it.id : it.kind === "drive" ? it.id : null; }
+  function histAdd(it){ const k = histKey(it); if (!k) return; const h = histGet(); h[k] = Date.now(); histSet(h); }
+  function histDel(it){ const k = histKey(it); if (!k) return; const h = histGet(); if (h[k]){ delete h[k]; histSet(h); } }
   function toBlocks(rows){ const r=[...new Set(rows)].filter(n=>n!=null).sort((a,b)=>a-b), out=[]; for(const n of r){ const l=out[out.length-1]; if(l && n===l[1]+1) l[1]=n; else out.push([n,n]); } return out; }
   function blockText(b){ return b[0]===b[1] ? String(b[0]) : b[0]+"–"+b[1]; }
   function blockWord(b){ return b[0]===b[1] ? "Row " : "Rows "; }
@@ -956,7 +963,7 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
       rows=[]; for(let r=a;r<=b;r++) rows.push(r);
     }
     store.set("svd.rows", $("rows").value.trim());
-    items = []; dupSkip = 0;
+    items = []; dupSkip = 0; prevSkip = 0;
     const btn=$("findBtn"); btn.disabled=true; btn.textContent="Reading sheet…";
     try{
       const note = mode==="link" ? await findFromLink(rows) : findFromFile(rows);
@@ -980,9 +987,13 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
         m2.append(cp);
       }
       else if (note) show(m2,"warn",note);
+      if ($("skipDone").checked){
+        const h = histGet();
+        items.forEach(i => { const k = histKey(i); if (k && h[k]){ i.done = true; i.sel = false; i.prev = true; prevSkip++; } });
+      }
       if (items.length){   // rows vs videos: a row can hold more than one link, and repeated links are downloaded once
         const nr = new Set(items.map(i=>(i.tab||"")+"|"+i.row)).size, nv = dlable().length;
-        const extra = nr+" row"+(nr===1?"":"s")+" → "+nv+" video"+(nv===1?"":"s")+" to download"+(nv>nr ? " (some rows have more than one link)" : "")+(dupSkip ? "; "+dupSkip+" repeated link"+(dupSkip===1?"":"s")+" skipped" : "")+".";
+        const extra = nr+" row"+(nr===1?"":"s")+" → "+nv+" video"+(nv===1?"":"s")+" to download"+(nv>nr ? " (some rows have more than one link)" : "")+(dupSkip ? "; "+dupSkip+" repeated link"+(dupSkip===1?"":"s")+" skipped" : "")+(prevSkip ? "; "+prevSkip+" already downloaded on this computer (unticked), "+(nv-prevSkip)+" pending" : "")+".";
         if (m2.hidden) show(m2,"info",extra); else m2.append(document.createTextNode(" · "+extra));
       }
       render();
@@ -1002,15 +1013,15 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
     const dl=dlable();
     const sum=document.createElement("div"); sum.className="summary";
     const nSc = items.filter(i=>i.kind==="sc").length;
-    const nFail = dl.filter(i=>i.fail).length;
-    [dl.length+" downloadable", dl.filter(i=>i.done&&!i.fail).length+" sent to Chrome"].concat(nFail ? [nFail+" didn't start"] : []).concat([dl.filter(i=>!i.done).length+" not started"]).concat(nSc ? [nSc+" ShareChat posts"] : []).concat([items.filter(i=>i.kind==="platform").length+" platform links", items.filter(i=>i.kind==="skip").length+" skipped"])
+    const nFail = dl.filter(i=>i.fail).length, nPrev = dl.filter(i=>i.prev && !i.sentAt && !i.ok).length;
+    [dl.length+" downloadable", dl.filter(i=>i.done&&!i.fail&&!(i.prev&&!i.sentAt&&!i.ok)).length+" sent to Chrome"].concat(nFail ? [nFail+" didn't start"] : []).concat(nPrev ? [nPrev+" downloaded before"] : []).concat([dl.filter(i=>!i.done).length+" pending"]).concat(nSc ? [nSc+" ShareChat posts"] : []).concat([items.filter(i=>i.kind==="platform").length+" platform links", items.filter(i=>i.kind==="skip").length+" skipped"])
       .forEach(t=>{const s=document.createElement("span");s.className="chip";s.textContent=t;sum.appendChild(s);});
     const selbar=document.createElement("div"); selbar.className="selbar";
     const selN=dl.filter(i=>i.sel).length;
     const st=document.createElement("span"); st.textContent=selN+" of "+dl.length+" selected";
     const mk=(t,fn)=>{const b=document.createElement("button");b.className="ghost";b.textContent=t;b.onclick=()=>{fn();render();};return b;};
     const clr=document.createElement("button"); clr.className="ghost"; clr.textContent="Clear list"; clr.title="Start fresh: clears the list, the sheet and the row choices"; clr.style.marginLeft="auto"; clr.style.color="var(--bad)"; clr.onclick=clearAll;
-    selbar.append(st, mk("Select all",()=>dl.forEach(i=>i.sel=true)), mk("Select none",()=>dl.forEach(i=>i.sel=false)), mk("Tick not started",()=>dl.forEach(i=>{i.sel=!i.done;})), mk("Tick failed",()=>dl.forEach(i=>{i.sel=!!i.fail;})), clr);
+    selbar.append(st, mk("Select all",()=>dl.forEach(i=>i.sel=true)), mk("Select none",()=>dl.forEach(i=>i.sel=false)), mk("Tick not started",()=>dl.forEach(i=>{i.sel=!i.done;})), mk("Tick failed",()=>dl.forEach(i=>{i.sel=!!i.fail;})), mk("Forget download history",()=>{ if (!confirm("Forget which videos this computer already downloaded? Next time, every video counts as pending.")) return; histSet({}); dl.forEach(i=>{ if (i.prev && !i.sentAt && !i.ok){ i.prev=false; i.done=false; i.sel=true; } }); }), clr);
     let blockbar=null;
     const tabNames=[...new Set(items.map(i=>i.tab).filter(Boolean))], multiTab=tabNames.length>1;
     if (multiTab){
@@ -1063,6 +1074,7 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
       const act=document.createElement("div"); act.className="act";
       if (it.done && it.kind!=="sc"){ const ok=document.createElement("span"); ok.className="ok";
         if (it.fail){ ok.style.color="var(--bad)"; ok.textContent="Didn't start"; ok.title="Google showed a page instead of the file: no access, or Drive's download limit. Open it to see why, or tick it and try again later."; }
+        else if (it.prev && !it.sentAt){ ok.textContent = "Downloaded before"; ok.style.opacity = ".7"; ok.title = "This computer already downloaded this video. Tick it to get it again."; }
         else { ok.textContent = it.sentAt && Date.now()-it.sentAt < 20000 ? "Sending…" : "Sent to Chrome"; ok.title="Chrome has the download. Check Chrome's Downloads list (Cmd/Ctrl+Shift+J) for progress."; }
         act.appendChild(ok); }
       if (it.kind==="sc"){
@@ -1127,7 +1139,8 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
         // Frames are kept: removing one cancels a download that is still waiting for Google to answer.
         const f=document.createElement("iframe"); it.fail=false; it.sentAt=Date.now();
         // A frame left on about:blank (Chrome took the file, e.g. after a "Save as" box) is not a failure; only a Google page is.
-        f.onload=()=>{ let blank=false; try{ blank = !!f.contentDocument && /^about:blank/.test(f.contentWindow.location.href); }catch(e){} if (blank) return; it.fail=true; f.remove(); render(); };
+        f.onload=()=>{ let blank=false; try{ blank = !!f.contentDocument && /^about:blank/.test(f.contentWindow.location.href); }catch(e){} if (blank) return; it.fail=true; histDel(it); f.remove(); render(); };
+        histAdd(it); it.prev=false;
         f.src=it.href; frames.appendChild(f);
         setTimeout(render, 21000);
       } else {
@@ -1326,7 +1339,7 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
         const a = document.createElement("a"), href = URL.createObjectURL(blob); a.href = href; a.download = path.file; document.body.appendChild(a); a.click(); a.remove();
         setTimeout(() => URL.revokeObjectURL(href), 120000); await new Promise(r=>setTimeout(r, 400));
       }
-      it.ok = true; it.done = true; it.sel = false; it.file = [...path.dirs, path.file].join("/");
+      it.ok = true; it.done = true; it.sel = false; it.prev = false; histAdd(it); it.file = [...path.dirs, path.file].join("/");
       it.msg = (blob.size/1048576).toFixed(1) + " MB" + (used !== want && used !== "image" ? " · " + ({video:"original",attributedVideoUrl:"watermarked",compressedVideoUrl:"compressed"})[used] + " (yours wasn't available)" : "");
       if (!it.lang && lang) it.lang = lang;
     }catch(e){
