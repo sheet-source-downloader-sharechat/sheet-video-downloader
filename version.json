@@ -1,9 +1,9 @@
 {
-  "version": "2.4.2",
-  "title": "Clear download status",
+  "version": "2.4.3",
+  "title": "Fewer false \"Didn't start\" and no duplicates",
   "notes": [
-    "Each row now shows Sent to Chrome, or Didn't start in red when Google showed a page instead of the file",
-    "Long runs keep going when the app is in the background",
-    "Tick not started and Tick failed buttons to resume; Download selected becomes Stop while running"
+    "Files saved through Chrome's Save box are no longer marked Didn't start",
+    "Failed rows aren't re-ticked automatically, so nothing downloads twice",
+    "The same Drive file listed twice in a tab is downloaded once; the list says how many rows and videos it found"
   ]
 }

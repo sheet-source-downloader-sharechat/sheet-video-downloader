@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
 <link rel="apple-touch-icon" href="icon-192.png">
-<script>window.APP_VERSION = "2.4.2";</script>
+<script>window.APP_VERSION = "2.4.3";</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -820,8 +820,9 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
     for (const u of cellsUrls){
       if (seen.has(u)) continue; seen.add(u);
       const c = classify(u), it = {row:rowLabel,rowNum:rowNum,tab:tab,cols:keysOf(cols),url:u,title:label,...c,done:false,sel:true};
+      if (c.kind === "drive" && items.some(x => x.kind==="drive" && x.id===c.id && x.tab===tab)){ dupSkip++; continue; }   // same Drive file twice in a tab: download it once
       if (c.kind === "sc"){
-        if (items.some(x => x.kind==="sc" && x.id===c.id && x.tab===tab)) continue;   // same post twice in a tab
+        if (items.some(x => x.kind==="sc" && x.id===c.id && x.tab===tab)){ dupSkip++; continue; }   // same post twice in a tab
         const m = scMeta[c.id] || {}; it.lang = m.lang || ""; it.cat = m.cat || "";
         if (!it.title || it.title === m.lang) it.title = [m.lang, m.cat].filter(Boolean).join(" · ") || "";
       }
@@ -830,7 +831,7 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
   }
 
   // ----- row blocks -----
-  let blocks = [];
+  let blocks = [], dupSkip = 0;
   function toBlocks(rows){ const r=[...new Set(rows)].filter(n=>n!=null).sort((a,b)=>a-b), out=[]; for(const n of r){ const l=out[out.length-1]; if(l && n===l[1]+1) l[1]=n; else out.push([n,n]); } return out; }
   function blockText(b){ return b[0]===b[1] ? String(b[0]) : b[0]+"–"+b[1]; }
   function blockWord(b){ return b[0]===b[1] ? "Row " : "Rows "; }
@@ -955,7 +956,7 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
       rows=[]; for(let r=a;r<=b;r++) rows.push(r);
     }
     store.set("svd.rows", $("rows").value.trim());
-    items = [];
+    items = []; dupSkip = 0;
     const btn=$("findBtn"); btn.disabled=true; btn.textContent="Reading sheet…";
     try{
       const note = mode==="link" ? await findFromLink(rows) : findFromFile(rows);
@@ -979,6 +980,11 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
         m2.append(cp);
       }
       else if (note) show(m2,"warn",note);
+      if (items.length){   // rows vs videos: a row can hold more than one link, and repeated links are downloaded once
+        const nr = new Set(items.map(i=>(i.tab||"")+"|"+i.row)).size, nv = dlable().length;
+        const extra = nr+" row"+(nr===1?"":"s")+" → "+nv+" video"+(nv===1?"":"s")+" to download"+(nv>nr ? " (some rows have more than one link)" : "")+(dupSkip ? "; "+dupSkip+" repeated link"+(dupSkip===1?"":"s")+" skipped" : "")+".";
+        if (m2.hidden) show(m2,"info",extra); else m2.append(document.createTextNode(" · "+extra));
+      }
       render();
     }catch(e){
       show(m2,"err", e && e.user ? e.user : "Couldn't read the sheet. Make sure it's shared as “Anyone with the link can view”, or use Upload sheet file.");
@@ -1114,13 +1120,14 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
       if (stopReq) break;
       const it=queue[n];
       $("allBtn").textContent = "Stop ("+(n+1)+" of "+queue.length+" sent)";
-      $("barLbl").textContent = "Sending to Chrome. Keep this app open; it keeps going in the background.";
+      $("barLbl").textContent = "Sending to Chrome. Keep this app open. Save box for every file? Turn off Chrome Settings → Downloads → Ask where to save each file.";
       document.title = (n+1)+"/"+queue.length+" · "+baseTitle;
       if (it.kind==="drive"){
         // A real download never fires "load"; a page (no access, Drive limit, sign-in) does, so that row is marked "Didn't start".
         // Frames are kept: removing one cancels a download that is still waiting for Google to answer.
         const f=document.createElement("iframe"); it.fail=false; it.sentAt=Date.now();
-        f.onload=()=>{ it.fail=true; it.sel=true; f.remove(); render(); };
+        // A frame left on about:blank (Chrome took the file, e.g. after a "Save as" box) is not a failure; only a Google page is.
+        f.onload=()=>{ let blank=false; try{ blank = !!f.contentDocument && /^about:blank/.test(f.contentWindow.location.href); }catch(e){} if (blank) return; it.fail=true; f.remove(); render(); };
         f.src=it.href; frames.appendChild(f);
         setTimeout(render, 21000);
       } else {
@@ -1132,7 +1139,7 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
     await scJob;
     running=false; document.title = baseTitle; render();
     const nf = dlable().filter(i=>i.fail).length, left = dlable().filter(i=>!i.done).length;
-    if (nf || stopReq) show($("msg2"), nf ? "warn" : "info", (stopReq ? "Stopped. " : "")+(nf ? nf+" file"+(nf===1?"":"s")+" didn't start (no access, or Google's download limit). They're ticked again; wait a few minutes and click Download selected. " : "")+(left ? left+" not started yet: click Tick not started, then Download selected." : ""));
+    if (nf || stopReq) show($("msg2"), nf ? "warn" : "info", (stopReq ? "Stopped. " : "")+(nf ? nf+" file"+(nf===1?"":"s")+" didn't start (no access, or Google's download limit). Wait a few minutes, click Tick failed, then Download selected. " : "")+(left ? left+" not started yet: click Tick not started, then Download selected." : ""));
     stopReq = false;
     window.dispatchEvent(new Event("svd-idle"));
   });
