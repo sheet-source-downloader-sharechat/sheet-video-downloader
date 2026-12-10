@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
 <link rel="apple-touch-icon" href="icon-192.png">
-<script>window.APP_VERSION = "2.7.0";</script>
+<script>window.APP_VERSION = "2.8.0";</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -69,6 +69,13 @@ body.any-tab #bar{display:none!important}
 .al-eng.ready{color:var(--done)}.al-eng.ready::before{background:var(--done);box-shadow:0 0 8px var(--done)}
 .al-eng.waking{color:var(--warn)}.al-eng.waking::before{background:var(--warn)}
 .al-eng.down{color:var(--bad)}.al-eng.down::before{background:var(--bad)}
+.al-eng.helper{color:var(--done);border-color:var(--done)}.al-eng.helper::before{background:var(--done);box-shadow:0 0 8px var(--done)}
+.al-eng.setup{color:var(--warn)}.al-eng.setup::before{background:var(--warn)}
+#hlpBox{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--surface-2)}
+#hlpBox summary{cursor:pointer;font-weight:600}
+#hlpBox ol{margin:10px 0 6px;padding-left:20px;display:flex;flex-direction:column;gap:6px;color:var(--soft);font-size:.88rem}
+#hlpBox .al-bar{margin-top:8px}
+#alLogin{width:auto!important;padding:5px 9px!important;font-size:.8rem!important;border-radius:8px!important}
 .al-st.ok{color:var(--done)}.al-st.warn{color:var(--warn)}.al-st.bad{color:var(--bad)}.al-st.prev{color:var(--muted)}
 #cutVid{width:100%;max-height:420px;border-radius:14px;background:#000}
 .cut-grid{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:10px 12px;align-items:center}
@@ -693,9 +700,22 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
         <button class="ghost" id="alPaste">Paste from clipboard</button>
         <button class="ghost" id="alClear">Clear</button>
         <span class="al-eng unknown" id="alEng">Engine: idle</span>
+        <label class="autosort" id="alLoginWrap" hidden title="Lets the helper use your browser's sign-in for sites that ask you to log in (Instagram, private videos, YouTube 'not a bot' checks)">Use my login from
+          <select id="alLogin"><option value="">Off</option><option value="chrome">Chrome</option><option value="edge">Edge</option><option value="firefox">Firefox</option><option value="safari">Safari</option><option value="brave">Brave</option></select></label>
         <span class="hint" id="alCount"></span>
       </div>
-      <span class="hint">Videos, images, GIFs and files download straight away: direct links, Google Drive and ShareChat posts. YouTube, Instagram, Facebook, X and ~1000 other sites download through our own engine. To get only a part, type a start and end on a card (like 0:35 and 1:20) and click Download clip.</span>
+      <details id="hlpBox">
+        <summary>Get the SSD Helper: YouTube, Instagram, Facebook, X and clips by link, downloaded on your own computer</summary>
+        <ol>
+          <li>Download it for your computer: <a id="hlpMac" href="helper/SSD-Helper-Mac.zip" download>Mac</a> · <a id="hlpWin" href="helper/SSD-Helper-Windows.zip" download>Windows</a>. It's small and free.</li>
+          <li id="hlpStepMac"><b>Mac:</b> open the zip, then double-click <b>SSD Helper</b>. If macOS says it can't check the app, open <b>System Settings → Privacy &amp; Security</b>, scroll down and click <b>Open Anyway</b>. You only do this once.</li>
+          <li id="hlpStepWin"><b>Windows:</b> open the zip, then double-click <b>SSD Helper</b>. If a blue "Windows protected your PC" box appears, click <b>More info → Run anyway</b>. You only do this once.</li>
+          <li>The first start takes a minute or two while it fetches its download tools. After that it starts by itself whenever your computer turns on. There's no window.</li>
+          <li>Come back here and click <b>Check for helper</b>. If Chrome asks to let this page reach apps on your device, click <b>Allow</b>.</li>
+        </ol>
+        <div class="al-bar"><button class="ghost" id="hlpCheck">Check for helper</button><span class="hint" id="hlpMsg"></span></div>
+      </details>
+      <span class="hint">Videos, images, GIFs and files download straight away: direct links, Google Drive and ShareChat posts. YouTube, Instagram, Facebook, X and ~1000 other sites download through the SSD Helper on your computer (or our online engine when the helper isn't installed). To get only a part, type a start and end on a card (like 0:35 and 1:20) and click Download clip.</span>
     </section>
 
     <section class="step">
@@ -1606,10 +1626,31 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
     const ENGINE_FMT = [["video","Best video (MP4)"],["audio","Audio only (MP3)"],["original","Original file"]];
     let engState = "unknown", engPing = null;   // unknown | waking | ready | down
     const efetch = (p, o = {}) => fetch(ENG + p, { ...o, headers: { ...(o.headers || {}), "x-engine-key": ENG_KEY } });
-    function engBadge(){ const b = $("alEng"); if (!b) return; b.className = "al-eng " + engState;
+    // ----- SSD Helper on this computer (preferred: uses your own internet and, if you allow, your browser login) -----
+    const HLP = "http://127.0.0.1:47321";
+    let hlp = null, hlpTimer = null;   // null = not found; else the /api/health answer
+    const hlpOk = () => !!(hlp && hlp.ok);
+    const hlpReady = () => hlpOk() && hlp.ready;
+    const hlpWanted = () => { try{ return localStorage.getItem("svd.hlp") === "1"; }catch(e){ return false; } };
+    const hfetch = (p, o = {}) => fetch(HLP + p, { ...o, targetAddressSpace: "loopback" });
+    async function probeHelper(manual){
+      let j = null;
+      try{ const r = await hfetch("/api/health", { signal: AbortSignal.timeout(2500) }); if (r.ok) j = await r.json(); }catch(e){}
+      const was = hlpReady(); hlp = j && j.ok ? j : null;
+      if (hlp){ try{ localStorage.setItem("svd.hlp", "1"); }catch(e){} }
+      if (manual) $("hlpMsg").textContent = hlp ? "Found it ✓" : "Not found yet. Is SSD Helper open? If Chrome asked to reach apps on your device, click Allow, then try again.";
+      $("hlpBox").hidden = hlpReady(); $("alLoginWrap").hidden = !hlpOk();
+      if (hlpReady() !== was || manual){ alItems.forEach(i => { if (needsHelper(i) && !i.thumb) i.infoDone = false; }); alItems.forEach(i => { if (needsHelper(i)) engInfo(i); }); }
+      engBadge(); draw();
+      clearTimeout(hlpTimer); if (hlpWanted()) hlpTimer = setTimeout(() => probeHelper(false), hlp && !hlp.ready ? 3000 : 20000);
+      return hlpReady();
+    }
+    function engBadge(){ const b = $("alEng"); if (!b) return;
+      if (hlpOk()){ b.className = "al-eng " + (hlp.ready ? "helper" : "setup"); b.textContent = hlp.ready ? "Helper ready · saves to Downloads › Any link" : "Helper setting up: " + (hlp.setup || "…"); return; }
+      b.className = "al-eng " + engState;
       b.textContent = ({ unknown:"Engine: idle", waking:"Engine waking up… (up to a minute)", ready:"Engine ready", down:"Engine unavailable · using the free downloader" })[engState]; }
     function ping(){
-      if (engState === "ready") return Promise.resolve(true);
+      if (hlpReady() || engState === "ready") return Promise.resolve(true);
       if (engPing) return engPing;
       engState = "waking"; engBadge();
       engPing = (async () => {
@@ -1621,17 +1662,32 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
       })();
       return engPing;
     }
-    const engineOn = () => engState !== "down";
+    const engineOn = () => hlpReady() || engState !== "down";
     const useEngine = it => (needsHelper(it) && engineOn()) || (it.kind === "direct" && it.type === "video" && (it.start || it.end));
     async function engInfo(it){
       if (it.yt || it.infoDone) return; it.infoDone = true;
       if (!(await ping())) return;
-      try{ const r = await efetch("/api/info?url=" + encodeURIComponent(it.url)); if (!r.ok) return; const j = await r.json();
+      try{ const r = hlpReady() ? await hfetch("/api/info?url=" + encodeURIComponent(it.url)) : await efetch("/api/info?url=" + encodeURIComponent(it.url)); if (!r.ok) return; const j = await r.json();
         if (j.title) it.title = j.title; if (j.uploader) it.author = j.uploader; if (j.thumbnail) it.thumb = j.thumbnail;
         if (j.duration){ const d = Math.round(j.duration); it.dur = Math.floor(d/60) + ":" + String(d%60).padStart(2,"0"); }
         draw(); }catch(e){}
     }
+    async function viaHelper(it){
+      const login = $("alLogin").value;
+      const r = await hfetch("/api/job", { method:"POST", headers:{ "Content-Type":"text/plain" }, body: JSON.stringify({ url: it.url, format: it.fmt || alFmt, start: it.start || "", end: it.end || "", cookies: login }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.id) throw new Error(j.error || ("Helper error " + r.status));
+      for (;;){
+        await sleep(1500);
+        let s; try{ s = await (await hfetch("/api/job/" + j.id)).json(); }catch(e){ if (!(await probeHelper(false))) throw new Error("The helper stopped. Open SSD Helper again, then click Again."); continue; }
+        if (s.status === "error") throw new Error(s.error || "The helper couldn't download this link.");
+        if (s.status === "done"){ it.st = "ok"; it.jid = j.id; it.msg = "In Downloads › Any link · " + s.file + (s.size ? " · " + (s.size/1048576).toFixed(1) + " MB" : ""); remember(it); return; }
+        it.msg = s.status === "queued" ? "Waiting for the helper…" : "Downloading… " + Math.round((s.progress || 0) * 100) + "%" + (s.speed ? " · " + s.speed : "") + (s.eta ? " · " + s.eta + " left" : "");
+        draw();
+      }
+    }
     async function viaEngine(it){
+      if (hlpReady()) return viaHelper(it);
       if (!(await ping())){ it.st = ""; it.msg = "The engine is unavailable right now: use Copy & open downloader."; return; }
       const r = await efetch("/api/job", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ url: it.url, format: it.fmt || alFmt, start: it.start || null, end: it.end || null }) });
       const j = await r.json().catch(() => ({}));
@@ -1689,7 +1745,7 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
       if (it.st === "fail") return ["Didn't download", "bad"];
       if (it.kind === "skip") return [it.why || "Can't download", "bad"];
       if (needsHelper(it) && !engineOn()) return ["Use the free downloader", "warn"];
-      if (needsHelper(it) && engState === "waking") return ["Engine waking up…", "warn"];
+      if (needsHelper(it) && !hlpReady() && engState === "waking") return ["Engine waking up…", "warn"];
       return ["Ready", "ok"];
     }
     function draw(){
@@ -1726,9 +1782,10 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
         main.appendChild(sub);
         const act = el("div", "al-act"), [stTxt, stCls] = statusOf(it); act.appendChild(el("span", "al-st " + stCls, stTxt));
         if (needsHelper(it) && engineOn()){
-          const b = el("button", "ghost", it.st && it.st !== "busy" ? "Again" : (it.start || it.end ? "Download clip" : "Download")); b.disabled = it.st === "busy" || alRunning || engState === "waking";
+          const b = el("button", "ghost", it.st && it.st !== "busy" ? "Again" : (it.start || it.end ? "Download clip" : "Download")); b.disabled = it.st === "busy" || alRunning || (!hlpReady() && engState === "waking");
           b.onclick = () => grab(it, null); act.appendChild(b);
-          if (it.fallback){ const a = el("a", "btn ghost", "Copy & open downloader"); a.href = HELPER; a.target = "_blank"; a.rel = "noopener"; a.title = "Our engine was blocked for this link: copy it and use the free downloader instead";
+          if (it.jid && hlpOk()){ const f = el("button", "ghost", "Show in folder"); f.onclick = () => hfetch("/api/reveal/" + it.jid).catch(() => {}); act.appendChild(f); }
+          if (it.fallback && !hlpReady()){ const a = el("a", "btn ghost", "Copy & open downloader"); a.href = HELPER; a.target = "_blank"; a.rel = "noopener"; a.title = "Our engine was blocked for this link: copy it and use the free downloader instead";
             a.onclick = () => { try{ navigator.clipboard.writeText(it.url).catch(()=>{}); }catch(e){} it.st = "helper"; it.msg = "Link copied: paste it in the downloader (Cmd/Ctrl+V)."; remember(it); setTimeout(draw, 50); save(); }; act.appendChild(a); }
         } else if (needsHelper(it)){
           const a = el("a", "btn ghost", "Copy & open downloader"); a.href = HELPER; a.target = "_blank"; a.rel = "noopener";
@@ -1738,6 +1795,7 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
           if (it.st === "cors" || it.st === "fail"){ const a = el("a", "btn ghost", "Open"); a.href = it.url; a.target = "_blank"; a.rel = "noopener"; a.onclick = () => { if (it.st === "cors"){ it.st = "sent"; remember(it); setTimeout(draw, 50); } }; act.appendChild(a); }
           if (it.kind === "direct" && it.type === "video"){ const c = el("button", "ghost", "✂ Cut"); c.title = "Open this video in the cutter below"; c.onclick = () => cutFromUrl(it); act.appendChild(c); }
           const b = el("button", "ghost", it.st && it.st !== "busy" ? "Again" : (useEngine(it) ? "Download clip" : "Download")); b.disabled = it.st === "busy" || alRunning; b.onclick = async () => { let root = null; if (!useEngine(it) && wantsFolder([it])) root = await pick(); await grab(it, root); }; act.appendChild(b);
+          if (it.jid && hlpOk()){ const f = el("button", "ghost", "Show in folder"); f.onclick = () => hfetch("/api/reveal/" + it.jid).catch(() => {}); act.appendChild(f); }
         }
         row.append(th, main, act); box.appendChild(row);
       });
@@ -1890,12 +1948,19 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
       try{ localStorage.setItem("svd.tab", which); }catch(e){}
     }
     $("tabSheet").onclick = () => setTab("sheet");
-    $("tabAny").onclick = () => { setTab("any"); ping(); };
+    $("tabAny").onclick = () => { setTab("any"); if (hlpWanted()) probeHelper(false); ping(); };
+    $("hlpCheck").onclick = () => { try{ localStorage.setItem("svd.hlp", "1"); }catch(e){} $("hlpMsg").textContent = "Checking…"; probeHelper(true); };
+    $("hlpMac").onclick = $("hlpWin").onclick = () => { try{ localStorage.setItem("svd.hlp", "1"); }catch(e){} };
+    { const mac = /Mac/i.test(navigator.platform || navigator.userAgent), win = /Win/i.test(navigator.platform || navigator.userAgent);
+      if (mac) $("hlpStepWin").hidden = true; if (win) $("hlpStepMac").hidden = true; }
+    try{ $("alLogin").value = localStorage.getItem("svd.login") || ""; }catch(e){}
+    $("alLogin").onchange = () => { try{ localStorage.setItem("svd.login", $("alLogin").value); }catch(e){} };
 
     // restore + links sent by the bookmark
     let saved = {}; try{ saved = JSON.parse(localStorage.getItem(AL_KEY) || "{}") || {}; }catch(e){}
     $("alIn").value = saved.text || "";
     let tab = "sheet"; try{ tab = localStorage.getItem("svd.tab") || "sheet"; }catch(e){}
+    if (location.hash === "#any"){ tab = "any"; try{ localStorage.setItem("svd.hlp", "1"); history.replaceState(null, "", location.pathname + location.search); }catch(e){} }
     if (/^#al=/.test(location.hash)){
       let add = ""; try{ add = decodeURIComponent(location.hash.slice(4)); }catch(e){}
       if (add){ $("alIn").value = ($("alIn").value.trim() ? $("alIn").value.trim() + "\n" : "") + add; tab = "any"; }
@@ -1903,7 +1968,7 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
     }
     parse(saved.st || {});
     setTab(tab); engBadge();
-    if (tab === "any" || alItems.some(needsHelper)) ping();
+    (hlpWanted() ? probeHelper(false) : Promise.resolve(false)).then(ok => { if (!ok && (tab === "any" || alItems.some(needsHelper))) ping(); });
   })();
 })();
 </script>

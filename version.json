@@ -1,9 +1,10 @@
 {
-  "version": "2.7.0",
-  "title": "Our own download engine",
+  "version": "2.8.0",
+  "title": "SSD Helper: YouTube, Instagram and more, inside the app",
   "notes": [
-    "Any link tab: TikTok and many other sites now download inside the app through our own engine",
-    "Clip by link: type a start and end on a card and click Download clip, no upload needed",
-    "If a site blocks the engine (YouTube, Instagram sometimes do), the card offers the free downloader instead"
+    "Install the free SSD Helper once (Any link tab → Get the SSD Helper) and YouTube, Instagram, Facebook, X and ~1000 other sites download right inside the app",
+    "Clip by link: type a start and end on a card and only that part downloads",
+    "Optional: use your browser login for sites that ask you to sign in",
+    "Show in folder opens the downloaded file"
   ]
 }
