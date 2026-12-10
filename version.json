@@ -1,9 +1,9 @@
 {
-  "version": "2.6.0",
-  "title": "New: Any link tab and video cutter",
+  "version": "2.7.0",
+  "title": "Our own download engine",
   "notes": [
-    "Any link tab: paste one link or many and download each, or all at once (videos, images, GIFs, Drive, ShareChat)",
-    "Cut a video: drop any video, pick start and end, Save clip. It runs inside Chrome, nothing is uploaded",
-    "YouTube, Instagram, Facebook and X links open a free downloader with the link already copied"
+    "Any link tab: TikTok and many other sites now download inside the app through our own engine",
+    "Clip by link: type a start and end on a card and click Download clip, no upload needed",
+    "If a site blocks the engine (YouTube, Instagram sometimes do), the card offers the free downloader instead"
   ]
 }
