@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
 <link rel="apple-touch-icon" href="icon-192.png">
-<script>window.APP_VERSION = "2.8.1";</script>
+<script>window.APP_VERSION = "2.9.0";</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -62,20 +62,7 @@ body.any-tab #bar{display:none!important}
 .al-act{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
 .al-act .btn,.al-act button{padding:7px 14px;font-size:.84rem}
 .al-st{font:600 .76rem var(--f-mono);white-space:nowrap}
-.al-clip{width:7.5em!important;padding:5px 9px!important;font:500 .78rem var(--f-mono)!important;border-radius:8px!important}
 .al-sub select{width:auto;padding:5px 9px;font-size:.8rem;border-radius:8px}
-.al-eng{font:600 .74rem var(--f-mono);border-radius:999px;padding:4px 10px;border:1px solid var(--line);color:var(--muted);display:inline-flex;align-items:center;gap:6px}
-.al-eng::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--muted)}
-.al-eng.ready{color:var(--done)}.al-eng.ready::before{background:var(--done);box-shadow:0 0 8px var(--done)}
-.al-eng.waking{color:var(--warn)}.al-eng.waking::before{background:var(--warn)}
-.al-eng.down{color:var(--bad)}.al-eng.down::before{background:var(--bad)}
-.al-eng.helper{color:var(--done);border-color:var(--done)}.al-eng.helper::before{background:var(--done);box-shadow:0 0 8px var(--done)}
-.al-eng.setup{color:var(--warn)}.al-eng.setup::before{background:var(--warn)}
-#hlpBox{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--surface-2)}
-#hlpBox summary{cursor:pointer;font-weight:600}
-#hlpBox ol{margin:10px 0 6px;padding-left:20px;display:flex;flex-direction:column;gap:6px;color:var(--soft);font-size:.88rem}
-#hlpBox .al-bar{margin-top:8px}
-#alLogin{width:auto!important;padding:5px 9px!important;font-size:.8rem!important;border-radius:8px!important}
 .al-st.ok{color:var(--done)}.al-st.warn{color:var(--warn)}.al-st.bad{color:var(--bad)}.al-st.prev{color:var(--muted)}
 #cutVid{width:100%;max-height:420px;border-radius:14px;background:#000}
 .cut-grid{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:10px 12px;align-items:center}
@@ -145,6 +132,9 @@ button:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
 .t-drive{color:var(--accent);background:var(--accent-soft)}
 .t-direct{color:var(--done);background:var(--done-soft)}
 .t-platform{color:var(--warn);background:var(--warn-soft)}
+.skipbox{border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--warn-soft)}
+.skipbox summary{cursor:pointer;font-weight:600;color:var(--warn)}
+.skipbox ul{margin:8px 0 2px;padding-left:18px;display:flex;flex-direction:column;gap:4px;font-size:.86rem}
 .t-skip{color:var(--bad);background:var(--bad-soft)}
 .t-sc{color:#d63a73;background:rgba(214,58,115,.09)}
 .scbox{display:flex;flex-direction:column;gap:12px;border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:color-mix(in srgb,var(--surface) 88%,transparent)}
@@ -684,7 +674,7 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
         <li>In Chrome Settings → Downloads, turn off <i>Ask where to save each file</i>, or Chrome opens a save box for every file.</li>
         <li><b>Google Drive</b> files download with your Google login, so you need access to each file. Long videos download at your internet speed.</li>
         <li><b>Direct links</b> (.mp4, .mov, Dropbox, CDN) download or open in a tab. If one plays instead, right-click and choose <i>Save video as</i>.</li>
-        <li><b>YouTube and Vimeo</b> block browser downloads, so those rows only get an <i>Open</i> button.</li>
+        <li><b>YouTube, Instagram and other sites</b> can't be downloaded here. Those rows are skipped and listed with the reason; put a Drive or direct link to the original video in the sheet instead.</li>
         <li><b>ShareChat post IDs</b> are found in any column whose header is <i>Post ID</i> (several tables in one tab are fine), and in sharechat.com/post/… links. They download several at a time with your ShareChat key, renamed with the File name pattern. If a post has no original, the next best version is used.</li>
         <li>If a file doesn't start, use its own <b>Download</b> button in the list.</li>
       </ul>
@@ -695,27 +685,13 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
   <div id="paneAny" hidden>
     <section class="step">
       <h2><b>1</b>Paste links</h2>
-      <textarea id="alIn" spellcheck="false" placeholder="Paste one link or many: one per line, or a whole chat message.&#10;https://drive.google.com/file/d/…&#10;https://example.com/banner.png&#10;https://sharechat.com/post/…&#10;https://www.youtube.com/watch?v=…"></textarea>
+      <textarea id="alIn" spellcheck="false" placeholder="Paste one link or many: one per line, or a whole chat message.&#10;https://drive.google.com/file/d/…&#10;https://example.com/banner.png&#10;https://sharechat.com/post/…"></textarea>
       <div class="al-bar">
         <button class="ghost" id="alPaste">Paste from clipboard</button>
         <button class="ghost" id="alClear">Clear</button>
-        <span class="al-eng unknown" id="alEng">Engine: idle</span>
-        <label class="autosort" id="alLoginWrap" hidden title="Lets the helper use your browser's sign-in for sites that ask you to log in (Instagram, private videos, YouTube 'not a bot' checks)">Use my login from
-          <select id="alLogin"><option value="">Off</option><option value="chrome">Chrome</option><option value="edge">Edge</option><option value="firefox">Firefox</option><option value="safari">Safari</option><option value="brave">Brave</option></select></label>
         <span class="hint" id="alCount"></span>
       </div>
-      <details id="hlpBox">
-        <summary>Get the SSD Helper: YouTube, Instagram, Facebook, X and clips by link, downloaded on your own computer</summary>
-        <ol>
-          <li>Download it for your computer: <a id="hlpMac" href="helper/SSD-Helper-Mac.zip" download>Mac</a> · <a id="hlpWin" href="helper/SSD-Helper-Windows.zip" download>Windows</a>. It's small and free.</li>
-          <li id="hlpStepMac"><b>Mac:</b> open the zip, then double-click <b>SSD Helper</b>. If macOS says it can't check the app, open <b>System Settings → Privacy &amp; Security</b>, scroll down and click <b>Open Anyway</b>. You only do this once.</li>
-          <li id="hlpStepWin"><b>Windows:</b> open the zip, then double-click <b>SSD Helper</b>. If a blue "Windows protected your PC" box appears, click <b>More info → Run anyway</b>. You only do this once.</li>
-          <li>The first start takes a minute or two while it fetches its download tools. After that it starts by itself whenever your computer turns on. There's no window.</li>
-          <li>Come back here and click <b>Check for helper</b>. If Chrome asks to let this page reach apps on your device, click <b>Allow</b>.</li>
-        </ol>
-        <div class="al-bar"><button class="ghost" id="hlpCheck">Check for helper</button><span class="hint" id="hlpMsg"></span></div>
-      </details>
-      <span class="hint">Videos, images, GIFs and files download straight away: direct links, Google Drive and ShareChat posts. YouTube, Instagram, Facebook, X and ~1000 other sites download through the SSD Helper on your computer (or our online engine when the helper isn't installed). To get only a part, type a start and end on a card (like 0:35 and 1:20) and click Download clip.</span>
+      <span class="hint">Works with Google Drive files (your own Google access), direct links to a file (.mp4, .mov, .jpg, .png, .gif, .pdf…) and ShareChat posts. YouTube, Instagram and other sites can't be downloaded here: paste a Drive or direct link to the original video instead.</span>
     </section>
 
     <section class="step">
@@ -724,7 +700,7 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
       <div id="alList" class="al-list"></div>
       <div class="al-bar">
         <button class="primary" id="alGo">Download all</button>
-        <label class="autosort"><input type="checkbox" id="alFolders" checked> Save into folders (Any link › Videos, Images…)</label>
+        <label class="autosort"><input type="checkbox" id="alFolders"> Save into folders (Any link › Videos, Images…)</label>
         <label class="autosort"><input type="checkbox" id="alSkip" checked> Skip links I've already downloaded</label>
       </div>
     </section>
@@ -897,6 +873,10 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
   }
   const scMeta = {};  // postId -> {lang, cat} taken from the row
 
+  // The only sources with an authorized, browser-only path: Google Drive (your own Google access), ShareChat posts
+  // (your Master Tool connection), and direct links to a media or document file. Everything else is refused at once.
+  const UNSUPPORTED = "This link can’t be downloaded here. Paste a Drive or direct link to the original video.";
+  const FILE_EXT = /\.(mp4|mov|m4v|webm|mkv|avi|3gp|mxf|mpe?g|jpe?g|png|webp|avif|bmp|heic|svg|gif|mp3|m4a|aac|wav|ogg|flac|pdf|zip|psd|ai|docx?|xlsx?|pptx?|srt|vtt)$/i;
   function classify(url){
     const sc = String(url).match(/^sc:(\d{6,14})$/);
     if (sc) return {kind:"sc", id:sc[1], href:"https://sharechat.com/post/"+sc[1]};
@@ -915,11 +895,10 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
       if (m) return {kind:"drive",id,href:"https://drive.usercontent.google.com/download?id="+encodeURIComponent(id)+"&export=download&confirm=t"};
       return {kind:"skip",why:"Google Doc/Sheet/Slides, not a video"};
     }
-    if (/(^|\.)youtube\.com$|^youtu\.be$/.test(h)) return {kind:"platform",label:"YouTube",href:url};
-    if (/(^|\.)vimeo\.com$/.test(h)) return {kind:"platform",label:"Vimeo",href:url};
-    if (/(^|\.)(instagram|facebook|tiktok|x|twitter|linkedin)\.com$|^fb\.watch$/.test(h)) return {kind:"platform",label:h.split(".")[0],href:url};
-    if (/(^|\.)dropbox\.com$/.test(h)){ u.searchParams.set("dl","1"); return {kind:"direct",href:u.toString()}; }
-    return {kind:"direct",href:url};
+    if (/(^|\.)dropbox\.com$/.test(h) && FILE_EXT.test(u.pathname)){ u.searchParams.set("dl","1"); return {kind:"direct",href:u.toString()}; }
+    if (FILE_EXT.test(u.pathname)) return {kind:"direct",href:url};
+    // YouTube, Instagram, Facebook, X, TikTok, Vimeo, web pages, links with no file at the end: no authorized path here.
+    return {kind:"skip",why:UNSUPPORTED,unsup:true,href:url};
   }
   function shortUrl(url){ try{ const u=new URL(url); const s=u.hostname.replace(/^www\./,"")+u.pathname; return s.length>70?s.slice(0,67)+"…":s; }catch(e){ return url; } }
 
@@ -1119,7 +1098,10 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
   });
 
   // ----- render + download -----
-  const dlable = () => items.filter(i => i.kind==="drive" || i.kind==="direct" || i.kind==="sc");
+  const SC_SKIP = "ShareChat post: this browser isn't connected to Master Tool";
+  const scBlocked = i => i.kind==="sc" && !scKey();
+  const dlable = () => items.filter(i => (i.kind==="drive" || i.kind==="direct" || i.kind==="sc") && !scBlocked(i));
+  const skippedRows = () => items.filter(i => i.kind==="skip" || scBlocked(i));
 
   function render(){
     window.__svdBusy = running; saveState(); if (typeof startOverUI === "function" && $("startOver")) try{ startOverUI(); }catch(e){}
@@ -1127,9 +1109,9 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
     if (!items.length){ box.innerHTML='<p class="hint">Links from the chosen rows will appear here.</p>'; $("bar").hidden=true; return; }
     const dl=dlable();
     const sum=document.createElement("div"); sum.className="summary";
-    const nSc = items.filter(i=>i.kind==="sc").length;
+    const nSc = items.filter(i=>i.kind==="sc" && !scBlocked(i)).length, nSkip = skippedRows().length;
     const nFail = dl.filter(i=>i.fail).length, nPrev = dl.filter(i=>i.prev && !i.sentAt && !i.ok).length;
-    [dl.length+" downloadable", dl.filter(i=>i.done&&!i.fail&&!(i.prev&&!i.sentAt&&!i.ok)).length+" sent to Chrome"].concat(nFail ? [nFail+" didn't start"] : []).concat(nPrev ? [nPrev+" downloaded before"] : []).concat([dl.filter(i=>!i.done).length+" pending"]).concat(nSc ? [nSc+" ShareChat posts"] : []).concat([items.filter(i=>i.kind==="platform").length+" platform links", items.filter(i=>i.kind==="skip").length+" skipped"])
+    [dl.length+" downloadable", dl.filter(i=>i.done&&!i.fail&&!(i.prev&&!i.sentAt&&!i.ok)).length+" sent to Chrome"].concat(nFail ? [nFail+" didn't start"] : []).concat(nPrev ? [nPrev+" downloaded before"] : []).concat([dl.filter(i=>!i.done).length+" pending"]).concat(nSkip ? [nSkip+" skipped"] : []).concat(nSc ? [nSc+" ShareChat posts"] : [])
       .forEach(t=>{const s=document.createElement("span");s.className="chip";s.textContent=t;sum.appendChild(s);});
     const selbar=document.createElement("div"); selbar.className="selbar";
     const selN=dl.filter(i=>i.sel).length;
@@ -1175,15 +1157,15 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
       }
       const row=document.createElement("div"); row.className="item"+(it.done?" done":"");
       const cbWrap=document.createElement("span");
-      if (it.kind==="drive"||it.kind==="direct"||it.kind==="sc"){ const cb=document.createElement("input"); cb.type="checkbox"; cb.checked=!!it.sel; cb.setAttribute("aria-label","Select row "+it.row); cb.onchange=()=>{it.sel=cb.checked;render();}; cbWrap.appendChild(cb); }
+      if ((it.kind==="drive"||it.kind==="direct"||it.kind==="sc") && !scBlocked(it)){ const cb=document.createElement("input"); cb.type="checkbox"; cb.checked=!!it.sel; cb.setAttribute("aria-label","Select row "+it.row); cb.onchange=()=>{it.sel=cb.checked;render();}; cbWrap.appendChild(cb); }
       const rn=document.createElement("span"); rn.className="rn"; rn.textContent=it.row;
       const main=document.createElement("div"); main.className="main";
       const name=document.createElement("span"); name.className="name"; name.textContent=it.title || shortUrl(it.url);
       const sub=document.createElement("span"); sub.className="sub";
       const tag=document.createElement("span"); tag.className="tag t-"+it.kind;
-      tag.textContent = it.kind==="drive"?"Drive":it.kind==="direct"?"Direct link":it.kind==="sc"?"ShareChat":it.kind==="platform"?it.label:"Skipped";
+      tag.textContent = it.kind==="drive"?"Drive":it.kind==="direct"?"Direct link":it.kind==="sc"?"ShareChat":"Skipped";
       const info=document.createElement("span");
-      info.textContent = it.kind==="skip" ? it.why : it.kind==="platform" ? "Can't download from the browser" : it.kind==="sc" ? "Post "+it.id+(it.file ? " → "+it.file : "") : shortUrl(it.url);
+      info.textContent = it.kind==="skip" ? it.why + " · " + shortUrl(it.url) : it.kind==="sc" ? "Post "+it.id+(it.file ? " → "+it.file : "") + (scBlocked(it) ? " · " + SC_SKIP : "") : shortUrl(it.url);
       if (it.kind==="sc" && it.msg){ const m=document.createElement("span"); m.className=it.ok?"st-ok":"st-bad"; m.textContent=" · "+it.msg; info.appendChild(m); }
       sub.append(tag,info); main.append(name,sub);
       const act=document.createElement("div"); act.className="act";
@@ -1192,7 +1174,7 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
         else if (it.prev && !it.sentAt){ ok.textContent = "Downloaded before"; ok.style.opacity = ".7"; ok.title = "This computer already downloaded this video. Tick it to get it again."; }
         else { ok.textContent = it.sentAt && Date.now()-it.sentAt < 20000 ? "Sending…" : "Sent to Chrome"; ok.title="Chrome has the download. Check Chrome's Downloads list (Cmd/Ctrl+Shift+J) for progress."; }
         act.appendChild(ok); }
-      if (it.kind==="sc"){
+      if (it.kind==="sc" && !scBlocked(it)){
         if (it.ok){ const ok=document.createElement("span"); ok.className="ok"; ok.textContent="Saved"; act.appendChild(ok); }
         const b=document.createElement("button"); b.className="ghost"; b.textContent=it.busy?"…":(it.ok?"Again":"Download"); b.disabled=!!it.busy;
         b.onclick=async()=>{ if (!scKey()){ needKey(); return; } await scGrab(it, null); render(); };
@@ -1201,13 +1183,20 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
         const a=document.createElement("a"); a.className="btn ghost"; a.href=it.href; a.target="_blank"; a.rel="noopener";
         a.textContent=it.fail?"Open":it.done?"Again":"Download"; a.onclick=()=>{ it.done=true; it.fail=false; setTimeout(render,50); };
         act.appendChild(a);
-      } else if (it.kind==="platform"){
-        const a=document.createElement("a"); a.className="btn ghost"; a.href=it.href; a.target="_blank"; a.rel="noopener"; a.textContent="Open"; act.appendChild(a);
       }
       row.append(cbWrap,rn,main,act); list.appendChild(row);
     }
     const wrap=document.createElement("div"); wrap.style.cssText="display:flex;flex-direction:column;gap:10px";
-    wrap.append(sum,selbar); if (blockbar) wrap.append(blockbar); wrap.append(list); box.appendChild(wrap);
+    wrap.append(sum,selbar); if (blockbar) wrap.append(blockbar);
+    const skipped = skippedRows();
+    if (skipped.length){
+      const sk=document.createElement("details"); sk.className="skipbox"; sk.id="skipBox"; sk.open = skipped.length <= 12;
+      const sm=document.createElement("summary"); sm.textContent = skipped.length + " skipped row" + (skipped.length===1?"":"s") + " (not downloaded)";
+      const ul=document.createElement("ul");
+      skipped.forEach(it => { const li=document.createElement("li"); const b=document.createElement("b"); b.textContent = (it.tab ? it.tab + " · " : "") + (/^\d/.test(String(it.row)) ? "Row " : "") + it.row; li.append(b, document.createTextNode(" — " + (scBlocked(it) ? SC_SKIP : it.why) + " "), Object.assign(document.createElement("span"), { className:"hint", textContent: shortUrl(it.url) })); ul.appendChild(li); });
+      sk.append(sm, ul); wrap.append(sk);
+    }
+    wrap.append(list); box.appendChild(wrap);
     $("bar").hidden = !dl.length;
     const selCount = dl.filter(i=>i.sel).length;
     if (!running){
@@ -1234,7 +1223,8 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
     stopReq = false;
     const all = dlable().filter(i=>i.sel); if (!all.length) return;
     const scQ = all.filter(i=>i.kind==="sc"), queue = all.filter(i=>i.kind!=="sc");
-    if (scQ.length && !scKey()){ needKey(); if (!queue.length) return; }
+    // ShareChat posts need this browser's Master Tool connection; without it they're skipped (listed with the reason), the rest still download.
+    if (!queue.length && !scQ.length){ render(); show($("msg2"), "warn", "Nothing to download: every row was skipped. See the skipped list for the reasons."); return; }
     let root = null;
     if ($("autoSort").checked && "showDirectoryPicker" in window && (queue.some(i=>i.tab) || (scQ.length && scKey()))){
       try{ root = await window.showDirectoryPicker({ id:"svd-downloads", mode:"readwrite", startIn:"downloads" }); if (queue.some(i=>i.tab && i.kind==="drive")) startAutoSort(root); }
@@ -1266,7 +1256,9 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
     }
     await scJob;
     running=false; document.title = baseTitle; render();
-    const nf = dlable().filter(i=>i.fail).length, left = dlable().filter(i=>!i.done).length;
+    const nf = dlable().filter(i=>i.fail).length, left = dlable().filter(i=>!i.done).length, nsk = skippedRows().length;
+    if (nf && nsk) setTimeout(() => { const m = $("msg2"); if (m && !m.hidden) m.textContent += " " + nsk + " row" + (nsk===1?"":"s") + " skipped (see the skipped list for why)."; }, 0);
+    if (!nf && !stopReq) show($("msg2"), "info", "Done: " + dlable().filter(i=>i.done&&!i.fail).length + " sent to Chrome" + (nsk ? ", " + nsk + " row" + (nsk===1?"":"s") + " skipped (see the skipped list for why)." : "."));
     if (nf || stopReq) show($("msg2"), nf ? "warn" : "info", (stopReq ? "Stopped. " : "")+(nf ? nf+" file"+(nf===1?"":"s")+" didn't start (no access, or Google's download limit). Wait a few minutes, click Tick failed, then Download selected. " : "")+(left ? left+" not started yet: click Tick not started, then Download selected." : ""));
     stopReq = false;
     window.dispatchEvent(new Event("svd-idle"));
@@ -1608,133 +1600,30 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
 
   // ===== Any link tab: paste links from anywhere, the app works out what each one is and downloads it =====
   (function(){
-    const AL_KEY = "svd.al", HELPER = "https://vidssave.com/youtube-video-downloader-8hs";
+    const AL_KEY = "svd.al";
     let alItems = [], alFmt = "video", alRunning = false, alStop = false;
     const EXT = { image:/\.(jpe?g|png|webp|avif|bmp|heic|svg)$/i, gif:/\.gif$/i, video:/\.(mp4|mov|m4v|webm|mkv|avi|3gp|mxf)$/i, audio:/\.(mp3|m4a|aac|wav|ogg|flac)$/i, doc:/\.(pdf|zip|psd|ai|docx?|xlsx?|pptx?|srt)$/i };
     const TYPE_LABEL = { image:"Image", gif:"GIF", video:"Video", audio:"Audio", doc:"File", file:"Web page" };
     const fileName = u => { try{ return decodeURIComponent(new URL(u).pathname.split("/").pop() || "") || "file"; }catch(e){ return "file"; } };
     const typeOf = u => { const n = fileName(u); for (const k in EXT) if (EXT[k].test(n)) return k; return "file"; };
     const cap = s => String(s||"").charAt(0).toUpperCase() + String(s||"").slice(1);
-    function ytId(u){ try{ const x = new URL(u); if (/youtu\.be$/.test(x.hostname)) return x.pathname.slice(1).split("/")[0]; if (x.searchParams.get("v")) return x.searchParams.get("v"); const m = x.pathname.match(/\/(shorts|embed|live)\/([\w-]{6,})/); return m ? m[2] : ""; }catch(e){ return ""; } }
     const key = it => it.kind === "drive" ? it.id : it.kind === "sc" ? "sc:" + it.id : "u:" + it.url;
     const seenBefore = it => !!histGet()[key(it)];
     function remember(it){ const h = histGet(); h[key(it)] = Date.now(); histSet(h); }
     function forget(it){ const h = histGet(); if (h[key(it)]){ delete h[key(it)]; histSet(h); } }
-    const needsHelper = it => it.kind === "platform" || (it.kind === "direct" && it.type === "file");
-    // ----- our download engine (yt-dlp + ffmpeg on Render): YouTube, Instagram, Facebook, X… and clips by link -----
-    const ENG = "https://ssd-engine.onrender.com", ENG_KEY = "ssd-BXnoQ6YppzNlzNhJ9UmYcOsZ";
-    const ENGINE_FMT = [["video","Best video (MP4)"],["audio","Audio only (MP3)"],["original","Original file"]];
-    let engState = "unknown", engPing = null;   // unknown | waking | ready | down
-    const efetch = (p, o = {}) => fetch(ENG + p, { ...o, headers: { ...(o.headers || {}), "x-engine-key": ENG_KEY } });
-    // ----- SSD Helper on this computer (preferred: uses your own internet and, if you allow, your browser login) -----
-    const HLP = "http://127.0.0.1:47321";
-    let hlp = null, hlpTimer = null;   // null = not found; else the /api/health answer
-    const hlpOk = () => !!(hlp && hlp.ok);
-    const hlpReady = () => hlpOk() && hlp.ready;
-    const hlpWanted = () => { try{ return localStorage.getItem("svd.hlp") === "1"; }catch(e){ return false; } };
-    const hfetch = (p, o = {}) => fetch(HLP + p, { ...o, targetAddressSpace: "loopback" });
-    async function probeHelper(manual){
-      let j = null;
-      try{ const r = await hfetch("/api/health", { signal: AbortSignal.timeout(2500) }); if (r.ok) j = await r.json(); }catch(e){}
-      const was = hlpReady(); hlp = j && j.ok ? j : null;
-      if (hlp){ try{ localStorage.setItem("svd.hlp", "1"); }catch(e){} }
-      if (manual) $("hlpMsg").textContent = hlp ? "Found it ✓" : "Not found yet. Is SSD Helper open? If Chrome asked to reach apps on your device, click Allow, then try again.";
-      $("hlpBox").hidden = hlpReady(); $("alLoginWrap").hidden = !hlpOk();
-      if (hlpReady() !== was || manual){ alItems.forEach(i => { if (needsHelper(i) && !i.thumb) i.infoDone = false; }); alItems.forEach(i => { if (needsHelper(i)) engInfo(i); }); }
-      engBadge(); draw();
-      clearTimeout(hlpTimer); if (hlpWanted()) hlpTimer = setTimeout(() => probeHelper(false), hlp && !hlp.ready ? 3000 : 20000);
-      return hlpReady();
-    }
-    function engBadge(){ const b = $("alEng"); if (!b) return;
-      if (hlpOk()){ b.className = "al-eng " + (hlp.ready ? "helper" : "setup"); b.textContent = hlp.ready ? "Helper ready · saves to Downloads › Any link" : "Helper setting up: " + (hlp.setup || "…"); return; }
-      b.className = "al-eng " + engState;
-      b.textContent = ({ unknown:"Engine: idle", waking:"Engine waking up… (up to a minute)", ready:"Engine ready", down:"Engine unavailable · using the free downloader" })[engState]; }
-    function ping(){
-      if (hlpReady() || engState === "ready") return Promise.resolve(true);
-      if (engPing) return engPing;
-      engState = "waking"; engBadge();
-      engPing = (async () => {
-        for (let t = 0; t < 3; t++){
-          try{ const r = await fetch(ENG + "/api/health", { signal: AbortSignal.timeout(60000) }); if (r.ok){ engState = "ready"; break; } }catch(e){}
-          engState = "down";
-        }
-        engBadge(); draw(); engPing = null; return engState === "ready";
-      })();
-      return engPing;
-    }
-    const engineOn = () => hlpReady() || engState !== "down";
-    const useEngine = it => (needsHelper(it) && engineOn()) || (it.kind === "direct" && it.type === "video" && (it.start || it.end));
-    async function engInfo(it){
-      if (it.yt || it.infoDone) return; it.infoDone = true;
-      if (!(await ping())) return;
-      try{ const r = hlpReady() ? await hfetch("/api/info?url=" + encodeURIComponent(it.url)) : await efetch("/api/info?url=" + encodeURIComponent(it.url)); if (!r.ok) return; const j = await r.json();
-        if (j.title) it.title = j.title; if (j.uploader) it.author = j.uploader; if (j.thumbnail) it.thumb = j.thumbnail;
-        if (j.duration){ const d = Math.round(j.duration); it.dur = Math.floor(d/60) + ":" + String(d%60).padStart(2,"0"); }
-        draw(); }catch(e){}
-    }
-    async function viaHelper(it){
-      const login = $("alLogin").value;
-      const r = await hfetch("/api/job", { method:"POST", headers:{ "Content-Type":"text/plain" }, body: JSON.stringify({ url: it.url, format: it.fmt || alFmt, start: it.start || "", end: it.end || "", cookies: login }) });
-      const j = await r.json().catch(() => ({}));
-      if (!r.ok || !j.id) throw new Error(j.error || ("Helper error " + r.status));
-      for (;;){
-        await sleep(1500);
-        let s; try{ s = await (await hfetch("/api/job/" + j.id)).json(); }catch(e){ if (!(await probeHelper(false))) throw new Error("The helper stopped. Open SSD Helper again, then click Again."); continue; }
-        if (s.status === "error") throw new Error(s.error || "The helper couldn't download this link.");
-        if (s.status === "done"){ it.st = "ok"; it.jid = j.id; it.msg = "In Downloads › Any link · " + s.file + (s.size ? " · " + (s.size/1048576).toFixed(1) + " MB" : ""); remember(it); return; }
-        it.msg = s.status === "queued" ? "Waiting for the helper…" : "Downloading… " + Math.round((s.progress || 0) * 100) + "%" + (s.speed ? " · " + s.speed : "") + (s.eta ? " · " + s.eta + " left" : "");
-        draw();
-      }
-    }
-    // Turn the online engine's raw errors into something a teammate can act on.
-    function engMsg(e, it){
-      e = String(e || "");
-      if (/youtube/i.test(it.label || "") || /player response|confirm you.?re not a bot|sign in to confirm/i.test(e))
-        return "YouTube blocks our online engine. Install the SSD Helper once (button on the right) and YouTube downloads straight to your computer, at full speed.";
-      if (/login|log in|sign in|cookies|private|rate.?limit/i.test(e))
-        return "This site wants a login, so the online engine can't get it. With the SSD Helper and \"Use my login from\", it downloads with your own sign-in.";
-      return e.replace(/;?\s*please report this issue on.*$/i, "").slice(0, 220) || "The online engine couldn't download this link.";
-    }
-    async function viaEngine(it){
-      if (hlpReady()) return viaHelper(it);
-      if (/youtube/i.test(it.label || "")){ it.fallback = true; throw new Error(engMsg("", it)); }
-      if (!(await ping())){ it.st = ""; it.msg = "The engine is unavailable right now: use Copy & open downloader."; return; }
-      const r = await efetch("/api/job", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ url: it.url, format: it.fmt || alFmt, start: it.start || null, end: it.end || null }) });
-      const j = await r.json().catch(() => ({}));
-      if (!r.ok){ it.fallback = true; throw new Error(engMsg(j.detail || ("Engine error " + r.status), it)); }
-      for (;;){
-        await sleep(2000);
-        let s; try{ s = await (await efetch("/api/job/" + j.id)).json(); }catch(e){ continue; }
-        if (s.status === "error"){ if (needsHelper(it)) it.fallback = true; throw new Error(engMsg(s.error, it)); }
-        if (s.status === "done"){
-          const f = document.createElement("iframe"); f.src = ENG + "/api/file/" + j.id + "?key=" + encodeURIComponent(ENG_KEY); $("frames").appendChild(f);
-          it.st = "ok"; it.msg = s.file + " · " + (s.size/1048576).toFixed(1) + " MB"; remember(it); return;
-        }
-        it.msg = s.status === "queued" ? "Waiting for the engine…" : "Downloading on the engine… " + Math.round((s.progress || 0) * 100) + "%" + (s.speed ? " · " + s.speed : "");
-        draw();
-      }
-    }
-
     function save(){
       const st = {}; alItems.forEach(i => { if (i.st && i.st !== "busy" && i.st !== "prev") st[i.url] = [i.st, i.msg || ""]; });
-      try{ localStorage.setItem(AL_KEY, JSON.stringify({ text: $("alIn").value, fmt: alFmt, st })); }catch(e){}
+      try{ localStorage.setItem(AL_KEY, JSON.stringify({ v: window.APP_VERSION, text: $("alIn").value, fmt: alFmt, st })); }catch(e){}
     }
     function make(u, old){
-      const c = classify(u), it = { url:u, ...c, st:"", msg:"", title:"", fmt:"", start:"", end:"" };
+      const c = classify(u), it = { url:u, ...c, st:"", msg:"", title:"" };
       if (c.kind === "direct"){ it.type = typeOf(u); it.title = it.type === "file" ? u.replace(/^https?:\/\/(www\.)?/, "") : fileName(u); it.label = TYPE_LABEL[it.type]; }
       else if (c.kind === "drive"){ it.type = "video"; it.title = "Google Drive file"; it.label = "Drive"; }
       else if (c.kind === "sc"){ it.type = "video"; it.title = "ShareChat post " + c.id; it.label = "ShareChat"; }
-      else if (c.kind === "platform"){ it.type = "video"; it.label = cap(c.label); it.title = it.label + " link"; it.yt = /youtube/i.test(c.label) ? ytId(u) : ""; if (it.yt) it.thumb = "https://i.ytimg.com/vi/" + it.yt + "/mqdefault.jpg"; meta(it); }
-      else { it.label = "Skipped"; it.title = u; }
-      if (needsHelper(it)) setTimeout(() => engInfo(it), 0);
-      if (old && old[u]){ it.st = old[u][0]; it.msg = old[u][1]; }
+      else { it.label = "Can't download"; it.title = u.replace(/^https?:\/\/(www\.)?/, ""); it.msg = c.why; }   // shown at once, nothing is queued
+      if (old && old[u] && c.kind !== "skip"){ it.st = old[u][0]; it.msg = old[u][1]; }
       else if (seenBefore(it)) it.st = "prev";
       return it;
-    }
-    async function meta(it){
-      const ep = it.yt ? "https://www.youtube.com/oembed?format=json&url=" : /vimeo/i.test(it.label) ? "https://vimeo.com/api/oembed.json?url=" : "";
-      if (!ep) return;
-      try{ const r = await fetch(ep + encodeURIComponent(it.url)); if (!r.ok) return; const j = await r.json(); it.title = j.title || it.title; it.author = j.author_name || ""; it.thumb = j.thumbnail_url || it.thumb; draw(); }catch(e){}
     }
     function parse(old){
       const urls = [...new Set(((($("alIn").value) || "").match(/https?:\/\/[^\s"'<>]+/gi) || []).map(u => u.replace(/[),.;\]]+$/, "")))];
@@ -1751,11 +1640,9 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
       if (it.st === "sent") return ["Sent to Chrome", "ok"];
       if (it.st === "prev") return ["Downloaded before", "prev"];
       if (it.st === "cors") return ["Click Open, then Save", "warn"];
-      if (it.st === "helper") return ["Opened in downloader", "ok"];
       if (it.st === "fail") return ["Didn't download", "bad"];
-      if (it.kind === "skip") return [it.why || "Can't download", "bad"];
-      if (needsHelper(it) && !engineOn()) return ["Use the free downloader", "warn"];
-      if (needsHelper(it) && !hlpReady() && engState === "waking") return ["Engine waking up…", "warn"];
+      if (it.kind === "skip") return ["Can't download here", "bad"];
+      if (it.kind === "sc" && !scKey()) return ["Can't download here", "bad"];
       return ["Ready", "ok"];
     }
     function draw(){
@@ -1766,7 +1653,7 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
       $("alGo").disabled = !alRunning && !queue().length;
       if (!n){ box.appendChild(el("p", "hint", "Links you paste appear here, one card each.")); return; }
       alItems.forEach(it => {
-        const row = el("div", "al-item"), th = el("div", "al-thumb k-" + (it.kind === "platform" ? (it.label||"").toLowerCase() : it.kind === "direct" ? it.type : it.kind));
+        const row = el("div", "al-item"), th = el("div", "al-thumb k-" + (it.kind === "direct" ? it.type : it.kind));
         if (it.thumb || (it.kind === "direct" && (it.type === "image" || it.type === "gif"))){ const im = el("img"); im.loading = "lazy"; im.alt = ""; im.referrerPolicy = "no-referrer"; im.src = it.thumb || it.url; im.onerror = () => im.remove(); th.appendChild(im); }
         else if (it.kind === "direct" && it.type === "video"){ const v = el("video"); v.muted = true; v.preload = "metadata"; v.src = it.url + "#t=0.5"; v.onloadedmetadata = () => { if (isFinite(v.duration)){ const s = Math.round(v.duration); it.dur = Math.floor(s/60) + ":" + String(s%60).padStart(2,"0"); const d = th.querySelector("i"); if (d) d.textContent = it.dur; } }; v.onerror = () => v.remove(); th.appendChild(v); }
         th.appendChild(el("span", "al-tl", (it.label || "").slice(0, 9).toUpperCase()));
@@ -1774,51 +1661,25 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
         const main = el("div", "al-meta"), t = el("span", "al-title", it.title); t.title = it.url; main.appendChild(t);
         const sub = el("div", "al-sub"); sub.appendChild(el("span", "tag al-chip", it.label || "Link"));
         if (it.author) sub.appendChild(el("span", "", it.author));
-        if (needsHelper(it) || (it.kind === "direct" && it.type === "video")){
-          if (needsHelper(it) && !engineOn()) sub.appendChild(el("span", "", "This site blocks direct downloads and our engine is unavailable: the button copies the link and opens the free downloader."));
-          else {
-            if (needsHelper(it)){ const sel = el("select"); sel.setAttribute("aria-label", "Format for " + it.title);
-              ENGINE_FMT.forEach(([v, l]) => { const o = el("option", "", l); o.value = v; if ((it.fmt || alFmt) === v) o.selected = true; sel.appendChild(o); });
-              sel.onchange = () => { it.fmt = sel.value; }; sub.appendChild(sel); }
-            const c1 = el("input"), c2 = el("input"); c1.type = c2.type = "text"; c1.placeholder = "✂ start 0:00"; c2.placeholder = "end"; c1.value = it.start; c2.value = it.end; c1.className = c2.className = "al-clip";
-            c1.setAttribute("aria-label", "Clip start"); c2.setAttribute("aria-label", "Clip end"); c1.title = c2.title = "Optional: download only this part (like 1:05 to 1:40)";
-            c1.onchange = () => { it.start = c1.value.trim(); draw(); }; c2.onchange = () => { it.end = c2.value.trim(); draw(); };
-            sub.append(c1, c2);
-            if (it.kind === "direct") sub.appendChild(el("span", "", new URL(it.url).hostname.replace(/^www\./, "")));
-          }
-        } else if (it.kind === "drive") sub.appendChild(el("span", "", "with your Google login"));
+        if (it.kind === "drive") sub.appendChild(el("span", "", "with your Google login"));
         else if (it.kind === "direct") sub.appendChild(el("span", "", new URL(it.url).hostname.replace(/^www\./, "")));
-        if (it.msg) sub.appendChild(el("span", it.st === "fail" ? "al-bad" : "", it.msg));
+        if (it.kind === "sc" && !scKey() && !it.st) sub.appendChild(el("span", "al-bad", "ShareChat post: this browser isn't connected to Master Tool, so it can't be downloaded here. Paste a Drive or direct link to the original video."));
+        if (it.msg) sub.appendChild(el("span", it.st === "fail" || it.kind === "skip" ? "al-bad" : "", it.msg));
         main.appendChild(sub);
         const act = el("div", "al-act"), [stTxt, stCls] = statusOf(it); act.appendChild(el("span", "al-st " + stCls, stTxt));
-        if (needsHelper(it) && engineOn()){
-          const b = el("button", "ghost", it.st && it.st !== "busy" ? "Again" : (it.start || it.end ? "Download clip" : "Download")); b.disabled = it.st === "busy" || alRunning || (!hlpReady() && engState === "waking");
-          b.onclick = () => grab(it, null); act.appendChild(b);
-          if (it.jid && hlpOk()){ const f = el("button", "ghost", "Show in folder"); f.onclick = () => hfetch("/api/reveal/" + it.jid).catch(() => {}); act.appendChild(f); }
-          if (it.fallback && !hlpReady()){ const g = el("button", "primary", "Get the helper"); g.title = "One-time install: then YouTube, Instagram and more download on your own computer";
-            g.onclick = () => { const bx = $("hlpBox"); bx.hidden = false; bx.open = true; bx.scrollIntoView({ behavior:"smooth", block:"center" }); }; act.appendChild(g); }
-          if (it.fallback && !hlpReady()){ const a = el("a", "btn ghost", "Copy & open downloader"); a.href = HELPER; a.target = "_blank"; a.rel = "noopener"; a.title = "Our engine was blocked for this link: copy it and use the free downloader instead";
-            a.onclick = () => { try{ navigator.clipboard.writeText(it.url).catch(()=>{}); }catch(e){} it.st = "helper"; it.msg = "Link copied: paste it in the downloader (Cmd/Ctrl+V)."; remember(it); setTimeout(draw, 50); save(); }; act.appendChild(a); }
-        } else if (needsHelper(it)){
-          { const g = el("button", "primary", "Get the helper"); g.title = "One-time install: then YouTube, Instagram and more download on your own computer";
-            g.onclick = () => { const bx = $("hlpBox"); bx.hidden = false; bx.open = true; bx.scrollIntoView({ behavior:"smooth", block:"center" }); }; act.appendChild(g); }
-          const a = el("a", "btn ghost", "Copy & open downloader"); a.href = HELPER; a.target = "_blank"; a.rel = "noopener";
-          a.onclick = () => { try{ navigator.clipboard.writeText(it.url).catch(()=>{}); }catch(e){} it.st = "helper"; it.msg = "Link copied: paste it in the downloader (Cmd/Ctrl+V)."; remember(it); setTimeout(draw, 50); save(); };
-          act.appendChild(a);
-        } else if (it.kind !== "skip"){
+        if (it.kind !== "skip"){
           if (it.st === "cors" || it.st === "fail"){ const a = el("a", "btn ghost", "Open"); a.href = it.url; a.target = "_blank"; a.rel = "noopener"; a.onclick = () => { if (it.st === "cors"){ it.st = "sent"; remember(it); setTimeout(draw, 50); } }; act.appendChild(a); }
           if (it.kind === "direct" && it.type === "video"){ const c = el("button", "ghost", "✂ Cut"); c.title = "Open this video in the cutter below"; c.onclick = () => cutFromUrl(it); act.appendChild(c); }
-          const b = el("button", "ghost", it.st && it.st !== "busy" ? "Again" : (useEngine(it) ? "Download clip" : "Download")); b.disabled = it.st === "busy" || alRunning; b.onclick = async () => { let root = null; if (!useEngine(it) && wantsFolder([it])) root = await pick(); await grab(it, root); }; act.appendChild(b);
-          if (it.jid && hlpOk()){ const f = el("button", "ghost", "Show in folder"); f.onclick = () => hfetch("/api/reveal/" + it.jid).catch(() => {}); act.appendChild(f); }
+          const b = el("button", "ghost", it.st && it.st !== "busy" ? "Again" : "Download"); b.disabled = it.st === "busy" || alRunning; b.onclick = async () => { let root = null; if (wantsFolder([it])) root = await pick(); await grab(it, root); }; act.appendChild(b);
         }
         row.append(th, main, act); box.appendChild(row);
       });
     }
 
     // ----- downloading -----
-    const queue = () => alItems.filter(i => i.kind !== "skip" && !(needsHelper(i) && !engineOn()) && !["ok","sent","busy"].includes(i.st) && !(i.st === "prev" && $("alSkip").checked));
+    const queue = () => alItems.filter(i => i.kind !== "skip" && !(i.kind === "sc" && !scKey()) && !["ok","sent","busy"].includes(i.st) && !(i.st === "prev" && $("alSkip").checked));
     const folderFor = it => it.kind === "sc" ? "ShareChat" : it.kind === "direct" ? ({image:"Images", gif:"GIFs", video:"Videos", audio:"Audio", doc:"Files"})[it.type] || "Files" : it.label || "Other";
-    const wantsFolder = list => $("alFolders").checked && "showDirectoryPicker" in window && list.some(i => ((i.kind === "direct" && i.type !== "file") || i.kind === "sc") && !useEngine(i));
+    const wantsFolder = list => $("alFolders").checked && "showDirectoryPicker" in window && list.some(i => i.kind === "direct" || i.kind === "sc");
     async function pick(){ try{ return await window.showDirectoryPicker({ id:"svd-downloads", mode:"readwrite", startIn:"downloads" }); }catch(e){ return null; } }
     async function sub(root, name){ let d = await root.getDirectoryHandle("Any link", { create:true }); return name ? d.getDirectoryHandle(name, { create:true }) : d; }
     function viaFrame(it, src){
@@ -1840,16 +1701,15 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
     async function grab(it, root){
       it.st = "busy"; it.msg = ""; draw();
       try{
-        if (useEngine(it)) await viaEngine(it);
-        else if (it.kind === "drive") viaFrame(it, it.href);
+        if (it.kind === "drive") viaFrame(it, it.href);
         else if (it.kind === "sc"){
-          if (!scKey()) throw new Error("Connect ShareChat first: Sheet downloads tab → ShareChat post IDs → Connect.");
+          if (!scKey()) throw new Error("ShareChat post: this browser isn't connected to Master Tool, so it can't be downloaded here. Paste a Drive or direct link to the original video.");
           const tmp = { ...it, tab:"Any link", rowNum:"", row:"", title:"", lang:"", cat:"" };
           await scGrab(tmp, root ? await sub(root, "ShareChat") : null);
           if (!tmp.ok) throw new Error(tmp.msg || "Not saved");
           it.st = "ok"; it.msg = tmp.msg; remember(it);
         }
-        else if (it.kind === "direct" && it.type !== "file") await direct(it, root);
+        else if (it.kind === "direct") await direct(it, root);
         else { it.st = ""; }
       }catch(e){ it.st = "fail"; it.msg = (e && e.message) || "Didn't download"; }
       draw(); save();
@@ -1865,9 +1725,9 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
         await sleep(q[n].kind === "drive" ? 4000 : 500);
       }
       alRunning = false; draw();
-      const bad = alItems.filter(i => i.st === "fail").length, cors = alItems.filter(i => i.st === "cors").length;
+      const bad = alItems.filter(i => i.st === "fail").length, cors = alItems.filter(i => i.st === "cors").length, skip = alItems.filter(i => i.kind === "skip").length;
       if (bad || cors) show($("alMsg"), "warn", (bad ? bad + " didn't download (see the red notes). " : "") + (cors ? cors + " need one click: press Open on those cards and save from there." : ""));
-      else show($("alMsg"), "info", "Done. Check Chrome's Downloads list (Cmd/Ctrl+Shift+J) for progress of big files.");
+      else show($("alMsg"), "info", "Done." + (skip ? " " + skip + " link" + (skip===1?"":"s") + " can't be downloaded here (see the red notes)." : "") + " Check Chrome's Downloads list (Cmd/Ctrl+Shift+J) for progress of big files.");
     };
 
     // ----- controls -----
@@ -1962,27 +1822,22 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
       try{ localStorage.setItem("svd.tab", which); }catch(e){}
     }
     $("tabSheet").onclick = () => setTab("sheet");
-    $("tabAny").onclick = () => { setTab("any"); if (hlpWanted()) probeHelper(false); ping(); };
-    $("hlpCheck").onclick = () => { try{ localStorage.setItem("svd.hlp", "1"); }catch(e){} $("hlpMsg").textContent = "Checking…"; probeHelper(true); };
-    $("hlpMac").onclick = $("hlpWin").onclick = () => { try{ localStorage.setItem("svd.hlp", "1"); }catch(e){} };
-    { const mac = /Mac/i.test(navigator.platform || navigator.userAgent), win = /Win/i.test(navigator.platform || navigator.userAgent);
-      if (mac) $("hlpStepWin").hidden = true; if (win) $("hlpStepMac").hidden = true; }
-    try{ $("alLogin").value = localStorage.getItem("svd.login") || ""; }catch(e){}
-    $("alLogin").onchange = () => { try{ localStorage.setItem("svd.login", $("alLogin").value); }catch(e){} };
-
+    $("tabAny").onclick = () => setTab("any");
     // restore + links sent by the bookmark
     let saved = {}; try{ saved = JSON.parse(localStorage.getItem(AL_KEY) || "{}") || {}; }catch(e){}
     $("alIn").value = saved.text || "";
     let tab = "sheet"; try{ tab = localStorage.getItem("svd.tab") || "sheet"; }catch(e){}
-    if (location.hash === "#any"){ tab = "any"; try{ localStorage.setItem("svd.hlp", "1"); history.replaceState(null, "", location.pathname + location.search); }catch(e){} }
+    if (location.hash === "#any"){ tab = "any"; try{ history.replaceState(null, "", location.pathname + location.search); }catch(e){} }
     if (/^#al=/.test(location.hash)){
       let add = ""; try{ add = decodeURIComponent(location.hash.slice(4)); }catch(e){}
       if (add){ $("alIn").value = ($("alIn").value.trim() ? $("alIn").value.trim() + "\n" : "") + add; tab = "any"; }
       try{ history.replaceState(null, "", location.pathname + location.search); }catch(e){}
     }
-    parse(saved.st || {});
-    setTab(tab); engBadge();
-    (hlpWanted() ? probeHelper(false) : Promise.resolve(false)).then(ok => { if (!ok && (tab === "any" || alItems.some(needsHelper))) ping(); });
+    // Notes written by an older version (helper/engine errors, "opened in downloader") are dropped after an update.
+    const old = saved.v === window.APP_VERSION ? (saved.st || {}) : Object.fromEntries(Object.entries(saved.st || {}).filter(([, v]) => v[0] === "ok" || v[0] === "sent"));
+    try{ ["svd.hlp", "svd.login"].forEach(k => localStorage.removeItem(k)); }catch(e){}
+    parse(old);
+    setTab(tab);
   })();
 })();
 </script>

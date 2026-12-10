@@ -1,9 +1,10 @@
 {
-  "version": "2.8.1",
-  "title": "Faster helper downloads, clearer YouTube message",
+  "version": "2.9.0",
+  "title": "Paste a link, click Download",
   "notes": [
-    "YouTube links now point you straight to the SSD Helper instead of waiting on the online engine, which YouTube blocks",
-    "New Get the helper button on blocked links",
-    "SSD Helper 1.0.1 downloads up to 8 pieces at once, so YouTube and similar sites are much faster"
+    "Works in the browser only: Google Drive (your own access), direct file links and connected ShareChat posts",
+    "YouTube, Instagram and other sites now say straight away that they can't be downloaded here",
+    "Sheet runs download what they can and list the skipped rows with the reason",
+    "No helper app, online engine or outside downloader any more"
   ]
 }
