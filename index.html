@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
 <link rel="apple-touch-icon" href="icon-192.png">
-<script>window.APP_VERSION = "2.8.0";</script>
+<script>window.APP_VERSION = "2.8.1";</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -1686,16 +1686,26 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
         draw();
       }
     }
+    // Turn the online engine's raw errors into something a teammate can act on.
+    function engMsg(e, it){
+      e = String(e || "");
+      if (/youtube/i.test(it.label || "") || /player response|confirm you.?re not a bot|sign in to confirm/i.test(e))
+        return "YouTube blocks our online engine. Install the SSD Helper once (button on the right) and YouTube downloads straight to your computer, at full speed.";
+      if (/login|log in|sign in|cookies|private|rate.?limit/i.test(e))
+        return "This site wants a login, so the online engine can't get it. With the SSD Helper and \"Use my login from\", it downloads with your own sign-in.";
+      return e.replace(/;?\s*please report this issue on.*$/i, "").slice(0, 220) || "The online engine couldn't download this link.";
+    }
     async function viaEngine(it){
       if (hlpReady()) return viaHelper(it);
+      if (/youtube/i.test(it.label || "")){ it.fallback = true; throw new Error(engMsg("", it)); }
       if (!(await ping())){ it.st = ""; it.msg = "The engine is unavailable right now: use Copy & open downloader."; return; }
       const r = await efetch("/api/job", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ url: it.url, format: it.fmt || alFmt, start: it.start || null, end: it.end || null }) });
       const j = await r.json().catch(() => ({}));
-      if (!r.ok){ it.fallback = true; throw new Error(j.detail || ("Engine error " + r.status)); }
+      if (!r.ok){ it.fallback = true; throw new Error(engMsg(j.detail || ("Engine error " + r.status), it)); }
       for (;;){
         await sleep(2000);
         let s; try{ s = await (await efetch("/api/job/" + j.id)).json(); }catch(e){ continue; }
-        if (s.status === "error"){ if (needsHelper(it)) it.fallback = true; throw new Error(s.error || "The engine couldn't download this link."); }
+        if (s.status === "error"){ if (needsHelper(it)) it.fallback = true; throw new Error(engMsg(s.error, it)); }
         if (s.status === "done"){
           const f = document.createElement("iframe"); f.src = ENG + "/api/file/" + j.id + "?key=" + encodeURIComponent(ENG_KEY); $("frames").appendChild(f);
           it.st = "ok"; it.msg = s.file + " · " + (s.size/1048576).toFixed(1) + " MB"; remember(it); return;
@@ -1785,9 +1795,13 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
           const b = el("button", "ghost", it.st && it.st !== "busy" ? "Again" : (it.start || it.end ? "Download clip" : "Download")); b.disabled = it.st === "busy" || alRunning || (!hlpReady() && engState === "waking");
           b.onclick = () => grab(it, null); act.appendChild(b);
           if (it.jid && hlpOk()){ const f = el("button", "ghost", "Show in folder"); f.onclick = () => hfetch("/api/reveal/" + it.jid).catch(() => {}); act.appendChild(f); }
+          if (it.fallback && !hlpReady()){ const g = el("button", "primary", "Get the helper"); g.title = "One-time install: then YouTube, Instagram and more download on your own computer";
+            g.onclick = () => { const bx = $("hlpBox"); bx.hidden = false; bx.open = true; bx.scrollIntoView({ behavior:"smooth", block:"center" }); }; act.appendChild(g); }
           if (it.fallback && !hlpReady()){ const a = el("a", "btn ghost", "Copy & open downloader"); a.href = HELPER; a.target = "_blank"; a.rel = "noopener"; a.title = "Our engine was blocked for this link: copy it and use the free downloader instead";
             a.onclick = () => { try{ navigator.clipboard.writeText(it.url).catch(()=>{}); }catch(e){} it.st = "helper"; it.msg = "Link copied: paste it in the downloader (Cmd/Ctrl+V)."; remember(it); setTimeout(draw, 50); save(); }; act.appendChild(a); }
         } else if (needsHelper(it)){
+          { const g = el("button", "primary", "Get the helper"); g.title = "One-time install: then YouTube, Instagram and more download on your own computer";
+            g.onclick = () => { const bx = $("hlpBox"); bx.hidden = false; bx.open = true; bx.scrollIntoView({ behavior:"smooth", block:"center" }); }; act.appendChild(g); }
           const a = el("a", "btn ghost", "Copy & open downloader"); a.href = HELPER; a.target = "_blank"; a.rel = "noopener";
           a.onclick = () => { try{ navigator.clipboard.writeText(it.url).catch(()=>{}); }catch(e){} it.st = "helper"; it.msg = "Link copied: paste it in the downloader (Cmd/Ctrl+V)."; remember(it); setTimeout(draw, 50); save(); };
           act.appendChild(a);

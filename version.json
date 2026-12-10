@@ -1,10 +1,9 @@
 {
-  "version": "2.8.0",
-  "title": "SSD Helper: YouTube, Instagram and more, inside the app",
+  "version": "2.8.1",
+  "title": "Faster helper downloads, clearer YouTube message",
   "notes": [
-    "Install the free SSD Helper once (Any link tab → Get the SSD Helper) and YouTube, Instagram, Facebook, X and ~1000 other sites download right inside the app",
-    "Clip by link: type a start and end on a card and only that part downloads",
-    "Optional: use your browser login for sites that ask you to sign in",
-    "Show in folder opens the downloaded file"
+    "YouTube links now point you straight to the SSD Helper instead of waiting on the online engine, which YouTube blocks",
+    "New Get the helper button on blocked links",
+    "SSD Helper 1.0.1 downloads up to 8 pieces at once, so YouTube and similar sites are much faster"
   ]
 }
