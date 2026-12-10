@@ -1,10 +1,7 @@
 {
-  "version": "2.9.0",
-  "title": "Paste a link, click Download",
+  "version": "2.9.1",
+  "title": "Clearer status on links that can't be downloaded",
   "notes": [
-    "Works in the browser only: Google Drive (your own access), direct file links and connected ShareChat posts",
-    "YouTube, Instagram and other sites now say straight away that they can't be downloaded here",
-    "Sheet runs download what they can and list the skipped rows with the reason",
-    "No helper app, online engine or outside downloader any more"
+    "Links that can't be downloaded here always say so, never \"Downloaded before\""
   ]
 }

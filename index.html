@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
 <link rel="apple-touch-icon" href="icon-192.png">
-<script>window.APP_VERSION = "2.9.0";</script>
+<script>window.APP_VERSION = "2.9.1";</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -1620,9 +1620,9 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
       if (c.kind === "direct"){ it.type = typeOf(u); it.title = it.type === "file" ? u.replace(/^https?:\/\/(www\.)?/, "") : fileName(u); it.label = TYPE_LABEL[it.type]; }
       else if (c.kind === "drive"){ it.type = "video"; it.title = "Google Drive file"; it.label = "Drive"; }
       else if (c.kind === "sc"){ it.type = "video"; it.title = "ShareChat post " + c.id; it.label = "ShareChat"; }
-      else { it.label = "Can't download"; it.title = u.replace(/^https?:\/\/(www\.)?/, ""); it.msg = c.why; }   // shown at once, nothing is queued
+      else { it.label = "Link"; it.title = u.replace(/^https?:\/\/(www\.)?/, ""); it.msg = c.why; }   // shown at once, nothing is queued
       if (old && old[u] && c.kind !== "skip"){ it.st = old[u][0]; it.msg = old[u][1]; }
-      else if (seenBefore(it)) it.st = "prev";
+      else if (c.kind !== "skip" && seenBefore(it)) it.st = "prev";
       return it;
     }
     function parse(old){
@@ -1635,6 +1635,7 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
     // ----- drawing -----
     function el(tag, cls, txt){ const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
     function statusOf(it){
+      if (it.kind === "skip") return ["Can't download here", "bad"];
       if (it.st === "busy") return ["Working…", ""];
       if (it.st === "ok") return ["Saved ✓", "ok"];
       if (it.st === "sent") return ["Sent to Chrome", "ok"];
