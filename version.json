@@ -1,9 +1,9 @@
 {
-  "version": "2.5.0",
-  "title": "Only download what's pending",
+  "version": "2.6.0",
+  "title": "New: Any link tab and video cutter",
   "notes": [
-    "The app remembers which videos this computer already downloaded",
-    "Next time you load the same sheet, those rows show Downloaded before and are unticked, so only pending videos download",
-    "Untick Skip videos I've already downloaded, or click Forget download history, to get everything again"
+    "Any link tab: paste one link or many and download each, or all at once (videos, images, GIFs, Drive, ShareChat)",
+    "Cut a video: drop any video, pick start and end, Save clip. It runs inside Chrome, nothing is uploaded",
+    "YouTube, Instagram, Facebook and X links open a free downloader with the link already copied"
   ]
 }

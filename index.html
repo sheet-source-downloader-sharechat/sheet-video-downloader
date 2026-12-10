@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
 <link rel="apple-touch-icon" href="icon-192.png">
-<script>window.APP_VERSION = "2.5.0";</script>
+<script>window.APP_VERSION = "2.6.0";</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -32,6 +32,43 @@
   color-scheme:dark}}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
+
+/* ----- app tabs + Any link ----- */
+.apptabs{display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:var(--surface);border:1px solid var(--line);align-self:flex-start;box-shadow:var(--shadow)}
+.apptabs button{background:transparent;color:var(--soft);padding:9px 18px;border:0}
+.apptabs button[aria-selected="true"]{background:linear-gradient(180deg,var(--accent-2),var(--accent));color:var(--accent-ink);box-shadow:0 6px 18px -6px rgba(45,108,255,.6)}
+.newtag{font-family:var(--f-mono);font-size:.62rem;font-weight:700;letter-spacing:.06em;background:#ffd84d;color:#3a2a00;border-radius:6px;padding:1px 6px;margin-left:6px}
+#paneSheet,#paneAny{display:flex;flex-direction:column;gap:20px}
+body.any-tab #bar{display:none!important}
+#alIn{font:500 .86rem/1.7 var(--f-mono);color:var(--fg);background:var(--surface);border:2px dashed var(--line);border-radius:14px;padding:12px 14px;width:100%;min-height:120px;resize:vertical}
+#alIn:focus{outline:none;border-color:var(--accent)}
+.al-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.al-bar .hint{margin-left:auto;font-family:var(--f-mono)}
+.al-list{display:flex;flex-direction:column;gap:10px}
+.al-item{display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:14px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:10px;background:var(--surface)}
+@media(max-width:640px){.al-item{grid-template-columns:72px minmax(0,1fr)}.al-act{grid-column:1/-1;justify-content:flex-start!important}}
+.al-thumb{position:relative;aspect-ratio:16/10;border-radius:10px;overflow:hidden;display:grid;place-items:center;background:linear-gradient(135deg,#7aa7ff,#2d4fbf);color:#fff}
+.al-thumb img,.al-thumb video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.al-thumb .al-tl{position:relative;font:700 .7rem var(--f-mono);letter-spacing:.06em;text-shadow:0 1px 3px rgba(0,0,0,.4)}
+.al-thumb img~.al-tl,.al-thumb video~.al-tl{display:none}
+.al-thumb i{position:absolute;right:4px;bottom:4px;font:600 .62rem var(--f-mono);font-style:normal;background:rgba(0,0,0,.6);border-radius:5px;padding:0 5px}
+.al-thumb i:empty{display:none}
+.al-thumb.k-youtube{background:linear-gradient(135deg,#ff5f57,#b3001b)}.al-thumb.k-instagram{background:linear-gradient(135deg,#f9a03f,#d62e83 60%,#7a2fd0)}.al-thumb.k-drive{background:linear-gradient(135deg,#36c486,#1a7f5a)}.al-thumb.k-sc{background:linear-gradient(135deg,#ff8a3d,#e0452b)}.al-thumb.k-gif{background:repeating-linear-gradient(45deg,#ffd84d 0 10px,#ffc21a 10px 20px);color:#3a2a00}.al-thumb.k-file,.al-thumb.k-facebook,.al-thumb.k-x,.al-thumb.k-twitter,.al-thumb.k-vimeo,.al-thumb.k-tiktok,.al-thumb.k-linkedin{background:linear-gradient(135deg,#5b6b8c,#2b3550)}
+.al-meta{min-width:0;display:flex;flex-direction:column;gap:4px}
+.al-title{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.al-sub{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:.8rem;color:var(--soft)}
+.al-chip{background:var(--accent-soft);color:var(--accent)}
+.al-bad{color:var(--bad)}
+.al-act{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
+.al-act .btn,.al-act button{padding:7px 14px;font-size:.84rem}
+.al-st{font:600 .76rem var(--f-mono);white-space:nowrap}
+.al-st.ok{color:var(--done)}.al-st.warn{color:var(--warn)}.al-st.bad{color:var(--bad)}.al-st.prev{color:var(--muted)}
+#cutVid{width:100%;max-height:420px;border-radius:14px;background:#000}
+.cut-grid{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:10px 12px;align-items:center}
+.cut-grid input[type=range]{padding:0;border:0;background:transparent;accent-color:var(--accent)}
+.cut-grid input[type=text]{width:7.5em;font-family:var(--f-mono)}
+.cut-grid label{font-weight:600;font-size:.88rem}
+@media(max-width:640px){.cut-grid{grid-template-columns:auto minmax(0,1fr)}}
 body{margin:0;color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.55;background:var(--bg);min-height:100vh;overflow-x:hidden}
 .wrap{max-width:1180px;margin:0 auto;padding:44px 16px 140px;display:flex;flex-direction:column;gap:20px}
 header{display:flex;flex-direction:column;gap:10px;margin-bottom:6px}
@@ -509,6 +546,11 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
 </section>
 
 <div class="wrap" id="start">
+  <div class="apptabs" role="tablist" aria-label="What to download">
+    <button id="tabSheet" role="tab" aria-selected="true">Sheet downloads</button>
+    <button id="tabAny" role="tab" aria-selected="false">Any link<span class="newtag">NEW</span></button>
+  </div>
+  <div id="paneSheet">
 
   <section class="step">
     <h2><b>1</b>Load the sheet</h2>
@@ -634,6 +676,51 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
       </ul>
     </details>
   </section>
+  </div>
+
+  <div id="paneAny" hidden>
+    <section class="step">
+      <h2><b>1</b>Paste links</h2>
+      <textarea id="alIn" spellcheck="false" placeholder="Paste one link or many: one per line, or a whole chat message.&#10;https://drive.google.com/file/d/…&#10;https://example.com/banner.png&#10;https://sharechat.com/post/…&#10;https://www.youtube.com/watch?v=…"></textarea>
+      <div class="al-bar">
+        <button class="ghost" id="alPaste">Paste from clipboard</button>
+        <button class="ghost" id="alClear">Clear</button>
+        <span class="hint" id="alCount"></span>
+      </div>
+      <span class="hint">Videos, images, GIFs and files download straight away: direct links, Google Drive and ShareChat posts. YouTube, Instagram, Facebook and X block direct downloads, so their cards open a free downloader with the link copied.</span>
+    </section>
+
+    <section class="step">
+      <h2><b>2</b>Download</h2>
+      <div id="alMsg" hidden></div>
+      <div id="alList" class="al-list"></div>
+      <div class="al-bar">
+        <button class="primary" id="alGo">Download all</button>
+        <label class="autosort"><input type="checkbox" id="alFolders" checked> Save into folders (Any link › Videos, Images…)</label>
+        <label class="autosort"><input type="checkbox" id="alSkip" checked> Skip links I've already downloaded</label>
+      </div>
+    </section>
+
+    <section class="step" id="cutBox">
+      <h2><b>✂</b>Cut a video</h2>
+      <label class="drop" id="cutDrop" for="cutIn"><b>Drop a video here</b> or click to choose<br><span class="hint">Any video on your computer, or press ✂ Cut on a card above. Nothing is uploaded: the cut happens inside Chrome.</span></label>
+      <input id="cutIn" type="file" accept="video/*,audio/*" hidden>
+      <div id="cutUI" hidden style="display:flex;flex-direction:column;gap:12px">
+        <span class="hint" id="cutName"></span>
+        <video id="cutVid" controls playsinline></video>
+        <div class="cut-grid">
+          <label for="cutA">Start</label><input type="range" id="cutA" min="0" step="0.1" value="0"><input type="text" id="cutS" aria-label="Start time" value="0:00.0"><button class="ghost" id="cutSetS">Start = now</button>
+          <label for="cutB">End</label><input type="range" id="cutB" min="0" step="0.1" value="0"><input type="text" id="cutE" aria-label="End time" value="0:00.0"><button class="ghost" id="cutSetE">End = now</button>
+        </div>
+        <div class="al-bar">
+          <select id="cutMode" style="width:auto"><option value="fast">Fast · same quality</option><option value="exact">Exact frame · slower</option></select>
+          <button class="primary" id="cutGo">Save clip</button>
+          <span class="hint" id="cutLen"></span>
+        </div>
+        <span class="hint" id="cutMsg"></span>
+      </div>
+    </section>
+  </div>
 </div>
 
 <div class="bar" id="bar" hidden>
@@ -1490,6 +1577,260 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
     catch(e){ const ta=document.createElement("textarea"); ta.value=text; document.body.appendChild(ta); ta.select(); try{document.execCommand("copy"); btn.textContent="Copied";}catch(_){btn.textContent="Copy failed";} ta.remove(); }
     setTimeout(()=>btn.textContent="Copy all links",2000);
   });
+
+  // ===== Any link tab: paste links from anywhere, the app works out what each one is and downloads it =====
+  (function(){
+    const AL_KEY = "svd.al", HELPER = "https://vidssave.com/youtube-video-downloader-8hs";
+    let alItems = [], alFmt = "video", alRunning = false, alStop = false;
+    const EXT = { image:/\.(jpe?g|png|webp|avif|bmp|heic|svg)$/i, gif:/\.gif$/i, video:/\.(mp4|mov|m4v|webm|mkv|avi|3gp|mxf)$/i, audio:/\.(mp3|m4a|aac|wav|ogg|flac)$/i, doc:/\.(pdf|zip|psd|ai|docx?|xlsx?|pptx?|srt)$/i };
+    const TYPE_LABEL = { image:"Image", gif:"GIF", video:"Video", audio:"Audio", doc:"File", file:"Web page" };
+    const fileName = u => { try{ return decodeURIComponent(new URL(u).pathname.split("/").pop() || "") || "file"; }catch(e){ return "file"; } };
+    const typeOf = u => { const n = fileName(u); for (const k in EXT) if (EXT[k].test(n)) return k; return "file"; };
+    const cap = s => String(s||"").charAt(0).toUpperCase() + String(s||"").slice(1);
+    function ytId(u){ try{ const x = new URL(u); if (/youtu\.be$/.test(x.hostname)) return x.pathname.slice(1).split("/")[0]; if (x.searchParams.get("v")) return x.searchParams.get("v"); const m = x.pathname.match(/\/(shorts|embed|live)\/([\w-]{6,})/); return m ? m[2] : ""; }catch(e){ return ""; } }
+    const key = it => it.kind === "drive" ? it.id : it.kind === "sc" ? "sc:" + it.id : "u:" + it.url;
+    const seenBefore = it => !!histGet()[key(it)];
+    function remember(it){ const h = histGet(); h[key(it)] = Date.now(); histSet(h); }
+    function forget(it){ const h = histGet(); if (h[key(it)]){ delete h[key(it)]; histSet(h); } }
+    const needsHelper = it => it.kind === "platform" || (it.kind === "direct" && it.type === "file");
+
+    function save(){
+      const st = {}; alItems.forEach(i => { if (i.st && i.st !== "busy" && i.st !== "prev") st[i.url] = [i.st, i.msg || ""]; });
+      try{ localStorage.setItem(AL_KEY, JSON.stringify({ text: $("alIn").value, fmt: alFmt, st })); }catch(e){}
+    }
+    function make(u, old){
+      const c = classify(u), it = { url:u, ...c, st:"", msg:"", title:"", fmt:"", start:"", end:"" };
+      if (c.kind === "direct"){ it.type = typeOf(u); it.title = it.type === "file" ? u.replace(/^https?:\/\/(www\.)?/, "") : fileName(u); it.label = TYPE_LABEL[it.type]; }
+      else if (c.kind === "drive"){ it.type = "video"; it.title = "Google Drive file"; it.label = "Drive"; }
+      else if (c.kind === "sc"){ it.type = "video"; it.title = "ShareChat post " + c.id; it.label = "ShareChat"; }
+      else if (c.kind === "platform"){ it.type = "video"; it.label = cap(c.label); it.title = it.label + " link"; it.yt = /youtube/i.test(c.label) ? ytId(u) : ""; if (it.yt) it.thumb = "https://i.ytimg.com/vi/" + it.yt + "/mqdefault.jpg"; meta(it); }
+      else { it.label = "Skipped"; it.title = u; }
+      if (old && old[u]){ it.st = old[u][0]; it.msg = old[u][1]; }
+      else if (seenBefore(it)) it.st = "prev";
+      return it;
+    }
+    async function meta(it){
+      const ep = it.yt ? "https://www.youtube.com/oembed?format=json&url=" : /vimeo/i.test(it.label) ? "https://vimeo.com/api/oembed.json?url=" : "";
+      if (!ep) return;
+      try{ const r = await fetch(ep + encodeURIComponent(it.url)); if (!r.ok) return; const j = await r.json(); it.title = j.title || it.title; it.author = j.author_name || ""; it.thumb = j.thumbnail_url || it.thumb; draw(); }catch(e){}
+    }
+    function parse(old){
+      const urls = [...new Set(((($("alIn").value) || "").match(/https?:\/\/[^\s"'<>]+/gi) || []).map(u => u.replace(/[),.;\]]+$/, "")))];
+      const prev = new Map(alItems.map(i => [i.url, i]));
+      alItems = urls.map(u => prev.get(u) || make(u, old));
+      draw(); save();
+    }
+
+    // ----- drawing -----
+    function el(tag, cls, txt){ const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+    function statusOf(it){
+      if (it.st === "busy") return ["Working…", ""];
+      if (it.st === "ok") return ["Saved ✓", "ok"];
+      if (it.st === "sent") return ["Sent to Chrome", "ok"];
+      if (it.st === "prev") return ["Downloaded before", "prev"];
+      if (it.st === "cors") return ["Click Open, then Save", "warn"];
+      if (it.st === "helper") return ["Opened in downloader", "ok"];
+      if (it.st === "fail") return ["Didn't download", "bad"];
+      if (it.kind === "skip") return [it.why || "Can't download", "bad"];
+      if (needsHelper(it)) return ["Use the free downloader", "warn"];
+      return ["Ready", "ok"];
+    }
+    function draw(){
+      const box = $("alList"); box.innerHTML = "";
+      const n = alItems.length, ready = alItems.filter(i => statusOf(i)[1] === "ok" && !i.st).length;
+      $("alCount").textContent = n ? n + " link" + (n===1?"":"s") + " · " + ready + " ready" : "";
+      $("alGo").textContent = alRunning ? "Stop" : "Download all (" + queue().length + ")";
+      $("alGo").disabled = !alRunning && !queue().length;
+      if (!n){ box.appendChild(el("p", "hint", "Links you paste appear here, one card each.")); return; }
+      alItems.forEach(it => {
+        const row = el("div", "al-item"), th = el("div", "al-thumb k-" + (it.kind === "platform" ? (it.label||"").toLowerCase() : it.kind === "direct" ? it.type : it.kind));
+        if (it.thumb || (it.kind === "direct" && (it.type === "image" || it.type === "gif"))){ const im = el("img"); im.loading = "lazy"; im.alt = ""; im.referrerPolicy = "no-referrer"; im.src = it.thumb || it.url; im.onerror = () => im.remove(); th.appendChild(im); }
+        else if (it.kind === "direct" && it.type === "video"){ const v = el("video"); v.muted = true; v.preload = "metadata"; v.src = it.url + "#t=0.5"; v.onloadedmetadata = () => { if (isFinite(v.duration)){ const s = Math.round(v.duration); it.dur = Math.floor(s/60) + ":" + String(s%60).padStart(2,"0"); const d = th.querySelector("i"); if (d) d.textContent = it.dur; } }; v.onerror = () => v.remove(); th.appendChild(v); }
+        th.appendChild(el("span", "al-tl", (it.label || "").slice(0, 9).toUpperCase()));
+        th.appendChild(el("i", "", it.dur || ""));
+        const main = el("div", "al-meta"), t = el("span", "al-title", it.title); t.title = it.url; main.appendChild(t);
+        const sub = el("div", "al-sub"); sub.appendChild(el("span", "tag al-chip", it.label || "Link"));
+        if (it.author) sub.appendChild(el("span", "", it.author));
+        if (needsHelper(it)){
+          sub.appendChild(el("span", "", "This site blocks direct downloads: the button copies the link and opens the free downloader, paste it there."));
+        } else if (it.kind === "drive") sub.appendChild(el("span", "", "with your Google login"));
+        else if (it.kind === "direct") sub.appendChild(el("span", "", new URL(it.url).hostname.replace(/^www\./, "")));
+        if (it.msg) sub.appendChild(el("span", it.st === "fail" ? "al-bad" : "", it.msg));
+        main.appendChild(sub);
+        const act = el("div", "al-act"), [stTxt, stCls] = statusOf(it); act.appendChild(el("span", "al-st " + stCls, stTxt));
+        if (needsHelper(it)){
+          const a = el("a", "btn ghost", "Copy & open downloader"); a.href = HELPER; a.target = "_blank"; a.rel = "noopener";
+          a.onclick = () => { try{ navigator.clipboard.writeText(it.url).catch(()=>{}); }catch(e){} it.st = "helper"; it.msg = "Link copied: paste it in the downloader (Cmd/Ctrl+V)."; remember(it); setTimeout(draw, 50); save(); };
+          act.appendChild(a);
+        } else if (it.kind !== "skip"){
+          if (it.st === "cors" || it.st === "fail"){ const a = el("a", "btn ghost", "Open"); a.href = it.url; a.target = "_blank"; a.rel = "noopener"; a.onclick = () => { if (it.st === "cors"){ it.st = "sent"; remember(it); setTimeout(draw, 50); } }; act.appendChild(a); }
+          if (it.kind === "direct" && it.type === "video"){ const c = el("button", "ghost", "✂ Cut"); c.title = "Open this video in the cutter below"; c.onclick = () => cutFromUrl(it); act.appendChild(c); }
+          const b = el("button", "ghost", it.st && it.st !== "busy" ? "Again" : "Download"); b.disabled = it.st === "busy" || alRunning; b.onclick = async () => { let root = null; if (wantsFolder([it])) root = await pick(); await grab(it, root); }; act.appendChild(b);
+        }
+        row.append(th, main, act); box.appendChild(row);
+      });
+    }
+
+    // ----- downloading -----
+    const queue = () => alItems.filter(i => i.kind !== "skip" && !needsHelper(i) && !["ok","sent","busy"].includes(i.st) && !(i.st === "prev" && $("alSkip").checked));
+    const folderFor = it => it.kind === "sc" ? "ShareChat" : it.kind === "direct" ? ({image:"Images", gif:"GIFs", video:"Videos", audio:"Audio", doc:"Files"})[it.type] || "Files" : it.label || "Other";
+    const wantsFolder = list => $("alFolders").checked && "showDirectoryPicker" in window && list.some(i => (i.kind === "direct" && i.type !== "file") || i.kind === "sc");
+    async function pick(){ try{ return await window.showDirectoryPicker({ id:"svd-downloads", mode:"readwrite", startIn:"downloads" }); }catch(e){ return null; } }
+    async function sub(root, name){ let d = await root.getDirectoryHandle("Any link", { create:true }); return name ? d.getDirectoryHandle(name, { create:true }) : d; }
+    function viaFrame(it, src){
+      const f = document.createElement("iframe");
+      f.onload = () => { let blank = false; try{ blank = !!f.contentDocument && /^about:blank/.test(f.contentWindow.location.href); }catch(e){} if (blank) return;
+        it.st = "fail"; it.msg = "The site showed a page instead of the file (no access, or a download limit). Click Open to see why."; forget(it); f.remove(); draw(); save(); };
+      f.src = src; $("frames").appendChild(f); it.st = "sent"; remember(it);
+    }
+    async function direct(it, root){
+      let blob = null;
+      try{ const r = await fetch(it.url, { mode:"cors", credentials:"omit" }); if (r.ok) blob = await r.blob(); }catch(e){}
+      if (!blob){ it.st = "cors"; it.msg = "This site doesn't let other pages save its files."; return; }
+      let name = fileName(it.url).replace(/[\/\\:*?"<>|]+/g, "-");
+      if (!/\.[a-z0-9]{2,5}$/i.test(name)) name += "." + ((blob.type.split("/")[1] || "bin").replace("jpeg","jpg").replace(/[^a-z0-9]/gi, "") || "bin");
+      if (root){ const d = await sub(root, folderFor(it)); const fh = await d.getFileHandle(await freeName(d, name), { create:true }); const w = await fh.createWritable(); await w.write(blob); await w.close(); it.msg = "In Any link › " + folderFor(it); }
+      else { const a = document.createElement("a"), h = URL.createObjectURL(blob); a.href = h; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(h), 120000); it.msg = (blob.size/1048576).toFixed(1) + " MB"; }
+      it.st = "ok"; remember(it);
+    }
+    async function grab(it, root){
+      it.st = "busy"; it.msg = ""; draw();
+      try{
+        if (it.kind === "drive") viaFrame(it, it.href);
+        else if (it.kind === "sc"){
+          if (!scKey()) throw new Error("Connect ShareChat first: Sheet downloads tab → ShareChat post IDs → Connect.");
+          const tmp = { ...it, tab:"Any link", rowNum:"", row:"", title:"", lang:"", cat:"" };
+          await scGrab(tmp, root ? await sub(root, "ShareChat") : null);
+          if (!tmp.ok) throw new Error(tmp.msg || "Not saved");
+          it.st = "ok"; it.msg = tmp.msg; remember(it);
+        }
+        else if (it.kind === "direct" && it.type !== "file") await direct(it, root);
+        else { it.st = ""; }
+      }catch(e){ it.st = "fail"; it.msg = (e && e.message) || "Didn't download"; }
+      draw(); save();
+    }
+    $("alGo").onclick = async () => {
+      if (alRunning){ alStop = true; $("alGo").textContent = "Stopping…"; return; }
+      const q = queue(); if (!q.length) return;
+      const root = wantsFolder(q) ? await pick() : null;
+      alRunning = true; alStop = false; draw();
+      for (let n = 0; n < q.length && !alStop; n++){
+        $("alGo").textContent = "Stop (" + (n+1) + " of " + q.length + ")";
+        await grab(q[n], root);
+        await sleep(q[n].kind === "drive" ? 4000 : 500);
+      }
+      alRunning = false; draw();
+      const bad = alItems.filter(i => i.st === "fail").length, cors = alItems.filter(i => i.st === "cors").length;
+      if (bad || cors) show($("alMsg"), "warn", (bad ? bad + " didn't download (see the red notes). " : "") + (cors ? cors + " need one click: press Open on those cards and save from there." : ""));
+      else show($("alMsg"), "info", "Done. Check Chrome's Downloads list (Cmd/Ctrl+Shift+J) for progress of big files.");
+    };
+
+    // ----- controls -----
+    let t = null;
+    $("alIn").addEventListener("input", () => { clearTimeout(t); t = setTimeout(() => parse(), 250); });
+    $("alPaste").onclick = async () => { try{ const s = await navigator.clipboard.readText(); if (s){ $("alIn").value = ($("alIn").value.trim() ? $("alIn").value.trim() + "\n" : "") + s; parse(); } }catch(e){ show($("alMsg"), "warn", "Chrome didn't allow reading the clipboard. Click in the box and press Cmd/Ctrl+V."); } };
+    $("alClear").onclick = () => { $("alIn").value = ""; alItems = []; hide($("alMsg")); draw(); save(); };
+    $("alSkip").onchange = draw;
+
+
+    // ----- ✂ cutter: runs ffmpeg inside Chrome (nothing is uploaded) -----
+    let ff = null, ffLoad = null, cut = null;
+    const fmtT = x => { x = Math.max(0, +x || 0); const m = Math.floor(x/60), s = x - m*60; return m + ":" + (s < 10 ? "0" : "") + s.toFixed(1); };
+    const parseT = v => { const p = String(v||"").trim().split(":").map(Number); if (p.some(isNaN)) return NaN; return p.reduce((a,b) => a*60 + b, 0); };
+    async function loadFF(){
+      if (ff) return ff; if (ffLoad) return ffLoad;
+      ffLoad = (async () => {
+        $("cutMsg").textContent = "Preparing the cutter (first time only, about 30 MB)…";
+        if (!window.FFmpegWASM) await new Promise((res, rej) => { const s = document.createElement("script"); s.src = "ffmpeg.js"; s.onload = res; s.onerror = () => rej(new Error("The cutter couldn't load. Check your internet and try again.")); document.head.appendChild(s); });
+        const base = "https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd/";
+        const blobURL = async (u, t) => { const r = await fetch(u); if (!r.ok) throw new Error("The cutter couldn't load (" + r.status + ")."); return URL.createObjectURL(new Blob([await r.arrayBuffer()], { type:t })); };
+        const f = new window.FFmpegWASM.FFmpeg();
+        f.on("progress", ({ progress }) => { if (progress > 0 && progress <= 1) $("cutMsg").textContent = "Cutting… " + Math.round(progress*100) + "%"; });
+        await f.load({ coreURL: await blobURL(base + "ffmpeg-core.js", "text/javascript"), wasmURL: await blobURL(base + "ffmpeg-core.wasm", "application/wasm") });
+        ff = f; return f;
+      })();
+      try{ return await ffLoad; } finally { ffLoad = null; }
+    }
+    function setCut(blob, name){
+      cut = { blob, name: name || "video.mp4" };
+      const v = $("cutVid"); if (v.dataset.url) URL.revokeObjectURL(v.dataset.url);
+      v.dataset.url = URL.createObjectURL(blob); v.src = v.dataset.url;
+      $("cutUI").hidden = false; $("cutName").textContent = cut.name + " · " + (blob.size/1048576).toFixed(1) + " MB";
+      $("cutMsg").textContent = blob.size > 1.5e9 ? "This file is very big; Chrome may run out of memory. Try a smaller file if it fails." : "";
+      $("cutBox").scrollIntoView({ behavior:"smooth", block:"start" });
+    }
+    function syncCut(from){
+      const v = $("cutVid"), d = v.duration || 0; let a = +$("cutA").value, b = +$("cutB").value;
+      if (from === "text"){ const s = parseT($("cutS").value), e = parseT($("cutE").value); if (!isNaN(s)) a = s; if (!isNaN(e)) b = e; }
+      a = Math.min(Math.max(0, a), d); b = Math.min(Math.max(0, b), d); if (b < a) [a, b] = [b, a];
+      $("cutA").value = a; $("cutB").value = b;
+      if (from !== "text"){ $("cutS").value = fmtT(a); $("cutE").value = fmtT(b); }
+      $("cutLen").textContent = "Clip length " + fmtT(b - a);
+    }
+    $("cutVid").addEventListener("loadedmetadata", () => { const d = $("cutVid").duration || 0; ["cutA","cutB"].forEach(id => $(id).max = d); $("cutA").value = 0; $("cutB").value = d; syncCut(); });
+    $("cutA").oninput = () => { syncCut(); $("cutVid").currentTime = +$("cutA").value; };
+    $("cutB").oninput = () => { syncCut(); $("cutVid").currentTime = +$("cutB").value; };
+    $("cutS").onchange = $("cutE").onchange = () => syncCut("text");
+    $("cutSetS").onclick = () => { $("cutA").value = $("cutVid").currentTime; syncCut(); };
+    $("cutSetE").onclick = () => { $("cutB").value = $("cutVid").currentTime; syncCut(); };
+    $("cutIn").addEventListener("change", e => { const f = e.target.files[0]; if (f) setCut(f, f.name); e.target.value = ""; });
+    const cd = $("cutDrop");
+    ["dragenter","dragover"].forEach(ev => cd.addEventListener(ev, e => { e.preventDefault(); cd.classList.add("over"); }));
+    ["dragleave","drop"].forEach(ev => cd.addEventListener(ev, e => { e.preventDefault(); cd.classList.remove("over"); }));
+    cd.addEventListener("drop", e => { const f = e.dataTransfer.files[0]; if (f) setCut(f, f.name); });
+    async function cutFromUrl(it){
+      try{ const r = await fetch(it.url, { mode:"cors", credentials:"omit" }); if (!r.ok) throw 0; setCut(await r.blob(), fileName(it.url)); }
+      catch(e){ show($("alMsg"), "warn", "This site doesn't let other pages read the video. Download it first, then drop the file into the cutter."); }
+    }
+    $("cutGo").onclick = async () => {
+      if (!cut) return;
+      const a = +$("cutA").value, b = +$("cutB").value, len = b - a;
+      if (!(len > 0.05)){ $("cutMsg").textContent = "Set an end after the start."; return; }
+      const btn = $("cutGo"); btn.disabled = true;
+      try{
+        const f = await loadFF();
+        const ext = ((cut.name.match(/\.[a-z0-9]{2,4}$/i) || [".mp4"])[0]).toLowerCase(), exact = $("cutMode").value === "exact";
+        const outExt = exact ? ".mp4" : ext, inN = "in" + ext, outN = "out" + outExt;
+        $("cutMsg").textContent = "Reading the video…";
+        await f.writeFile(inN, new Uint8Array(await cut.blob.arrayBuffer()));
+        $("cutMsg").textContent = "Cutting…";
+        const args = exact ? ["-ss", a.toFixed(3), "-i", inN, "-t", len.toFixed(3), "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-c:a", "aac", "-movflags", "+faststart", outN]
+                           : ["-ss", a.toFixed(3), "-i", inN, "-t", len.toFixed(3), "-c", "copy", "-avoid_negative_ts", "make_zero", outN];
+        const code = await f.exec(args);
+        const data = code === 0 ? await f.readFile(outN) : null;
+        try{ await f.deleteFile(inN); }catch(e){} try{ await f.deleteFile(outN); }catch(e){}
+        if (!data || !data.length) throw new Error("The cut didn't work for this file. Try Exact frame mode.");
+        const base = cut.name.replace(/\.[^.]+$/, ""), name = base + "_cut_" + fmtT(a).replace(":", "m") + "-" + fmtT(b).replace(":", "m") + outExt;
+        const blob = new Blob([data.buffer], { type: "video/" + (outExt === ".mov" ? "quicktime" : outExt.slice(1)) });
+        const link = document.createElement("a"), h = URL.createObjectURL(blob); link.href = h; link.download = name; document.body.appendChild(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(h), 120000);
+        $("cutMsg").textContent = "Saved “" + name + "” (" + (blob.size/1048576).toFixed(1) + " MB) to Downloads.";
+      }catch(e){ $("cutMsg").textContent = (e && e.message) || "The cut failed."; }
+      finally{ btn.disabled = false; }
+    };
+
+    // tabs
+    function setTab(which){
+      const any = which === "any";
+      $("paneSheet").hidden = any; $("paneAny").hidden = !any;
+      $("tabSheet").setAttribute("aria-selected", String(!any)); $("tabAny").setAttribute("aria-selected", String(any));
+      document.body.classList.toggle("any-tab", any);
+      try{ localStorage.setItem("svd.tab", which); }catch(e){}
+    }
+    $("tabSheet").onclick = () => setTab("sheet");
+    $("tabAny").onclick = () => setTab("any");
+
+    // restore + links sent by the bookmark
+    let saved = {}; try{ saved = JSON.parse(localStorage.getItem(AL_KEY) || "{}") || {}; }catch(e){}
+    $("alIn").value = saved.text || "";
+    let tab = "sheet"; try{ tab = localStorage.getItem("svd.tab") || "sheet"; }catch(e){}
+    if (/^#al=/.test(location.hash)){
+      let add = ""; try{ add = decodeURIComponent(location.hash.slice(4)); }catch(e){}
+      if (add){ $("alIn").value = ($("alIn").value.trim() ? $("alIn").value.trim() + "\n" : "") + add; tab = "any"; }
+      try{ history.replaceState(null, "", location.pathname + location.search); }catch(e){}
+    }
+    parse(saved.st || {});
+    setTab(tab);
+  })();
 })();
 </script>
 
