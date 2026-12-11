@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sheet Source Downloader</title>
-<meta name="description" content="Pick rows from a Google Sheet and download the linked videos.">
+<title>Source Grab</title>
+<meta name="description" content="Paste a link or load a sheet, and get the original video, photo or file.">
 <meta name="theme-color" content="#2d6cff">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
 <link rel="apple-touch-icon" href="icon-192.png">
-<script>window.APP_VERSION = "2.10.1";</script>
+<script>window.APP_VERSION = "2.13.0";</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -37,7 +37,14 @@
 .apptabs{display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:var(--surface);border:1px solid var(--line);align-self:flex-start;box-shadow:var(--shadow)}
 .apptabs button{background:transparent;color:var(--soft);padding:9px 18px;border:0}
 .apptabs button[aria-selected="true"]{background:linear-gradient(180deg,var(--accent-2),var(--accent));color:var(--accent-ink);box-shadow:0 6px 18px -6px rgba(45,108,255,.6)}
-.newtag{font-family:var(--f-mono);font-size:.62rem;font-weight:700;letter-spacing:.06em;background:#ffd84d;color:#3a2a00;border-radius:6px;padding:1px 6px;margin-left:6px}
+.newtag{position:relative;display:inline-block;overflow:hidden;font-family:var(--f-mono);font-size:.62rem;font-weight:700;letter-spacing:.08em;color:#4a3300;border-radius:999px;padding:2px 8px;margin-left:7px;vertical-align:1px;
+  background:linear-gradient(135deg,rgba(255,255,255,.78),rgba(255,214,77,.55) 55%,rgba(255,180,40,.5));border:1px solid rgba(255,255,255,.85);
+  -webkit-backdrop-filter:blur(8px) saturate(1.4);backdrop-filter:blur(8px) saturate(1.4);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 0 0 1px rgba(255,196,40,.35),0 0 10px rgba(255,200,50,.55);animation:newGlow 2.4s ease-in-out infinite}
+.newtag::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:45%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.85),transparent);transform:skewX(-18deg);animation:newShine 3.2s ease-in-out infinite}
+@keyframes newGlow{0%,100%{box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 0 0 1px rgba(255,196,40,.35),0 0 8px rgba(255,200,50,.45)}50%{box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 0 0 1px rgba(255,196,40,.55),0 0 18px rgba(255,200,50,.85)}}
+@keyframes newShine{0%,55%{left:-60%}85%,100%{left:130%}}
+@media (prefers-reduced-motion: reduce){.newtag,.newtag::after{animation:none}.newtag::after{display:none}}
 #paneSheet,#paneAny{display:flex;flex-direction:column;gap:20px}
 body.any-tab #bar{display:none!important}
 #alIn{font:500 .86rem/1.7 var(--f-mono);color:var(--fg);background:var(--surface);border:2px dashed var(--line);border-radius:14px;padding:12px 14px;width:100%;min-height:120px;resize:vertical}
@@ -134,8 +141,56 @@ button:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
 .t-platform{color:var(--warn);background:var(--warn-soft)}
 #hlpBox{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--surface-2)}
 #hlpBox summary{cursor:pointer;font-weight:600}
+/* ---- walkthrough player ---- */
+.wt{margin:12px 0 4px;border:1px solid var(--line);border-radius:16px;background:var(--surface);padding:12px;display:flex;flex-direction:column;gap:10px}
+.wt-top{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.wt-top .hint{margin-right:auto}
+.wt-seg{display:inline-flex;gap:2px;padding:3px;border-radius:999px;border:1px solid var(--line);background:var(--surface-2)}
+.wt-seg button{border:0;background:transparent;padding:5px 14px;color:var(--soft)}.wt-seg button[aria-selected="true"]{background:var(--accent);color:#fff}
+.wt-screen{position:relative;aspect-ratio:16/8.4;max-height:300px;width:100%;border-radius:12px;overflow:hidden;background:linear-gradient(160deg,#e9eef8,#d9e2f3);font:500 13px/1.35 var(--f-body);color:#16203a}
+.wt-screen.win{background:linear-gradient(160deg,#dfe8f5,#cfdcef)}
+.wt-scene{position:absolute;inset:0;opacity:0;transition:opacity .35s}.wt-scene.on{opacity:1}
+.wt-win{position:absolute;background:#fff;border-radius:10px;box-shadow:0 10px 30px rgba(20,30,60,.18);overflow:hidden}
+.wt-bar{height:22px;background:#eef1f6;display:flex;align-items:center;gap:6px;padding:0 9px;font-size:11px;color:#58607a}
+.wt-bar i{width:8px;height:8px;border-radius:50%;background:#d6dae3;display:inline-block}
+.wt-screen.win .wt-bar{justify-content:flex-end;gap:12px}.wt-screen.win .wt-bar i{border-radius:1px;width:9px;height:2px;background:#8a93a8}
+.wt-body{padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.wt-btn{display:inline-flex;align-items:center;justify-content:center;padding:5px 12px;border-radius:999px;border:1px solid #d3d9e6;background:#fff;font-weight:600;font-size:12px;color:#16203a;width:max-content}
+.wt-btn.pri{background:#2d6cff;border-color:#2d6cff;color:#fff}.wt-btn.blue{border-radius:3px;background:#0067c0;border-color:#0067c0;color:#fff}.wt-btn.sq{border-radius:6px}
+.wt-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.wt-muted{color:#67708a;font-size:12px}.wt-red{color:#d92d20;font-size:12px}.wt-green{color:#06a058;font-weight:600;font-size:12px}
+.wt-card{display:flex;gap:10px;align-items:center;border:1px solid #e1e6ef;border-radius:10px;padding:8px}
+.wt-thumb{width:58px;height:34px;border-radius:6px;background:linear-gradient(135deg,#ff5f57,#b3001b);flex:none}
+.wt-icon{width:46px;height:46px;border-radius:11px;background:linear-gradient(135deg,#4d86ff,#2d4fbf);display:grid;place-items:center;color:#fff;font-weight:700;font-size:15px}
+.wt-file{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;width:84px;text-align:center}
+.wt-dl{position:absolute;right:14px;top:12px;background:#fff;border-radius:10px;box-shadow:0 8px 22px rgba(20,30,60,.2);padding:8px 12px;font-size:12px;display:flex;gap:8px;align-items:center}
+.wt-blue{position:absolute;inset:0;background:#1d5fb5;color:#fff;padding:22px 26px;display:flex;flex-direction:column;gap:10px}
+.wt-blue h4{margin:0;font:600 22px var(--f-body)}.wt-blue p{margin:0;font-size:12.5px;max-width:44ch;opacity:.95}
+.wt-blue .wt-link{text-decoration:underline;font-size:12.5px;width:max-content}
+.wt-bubble{position:absolute;left:8%;top:12%;width:250px;background:#fff;border-radius:10px;box-shadow:0 10px 30px rgba(20,30,60,.25);padding:12px;display:flex;flex-direction:column;gap:8px;font-size:12px}
+.wt-cursor{position:absolute;left:50%;top:60%;width:18px;height:18px;z-index:5;pointer-events:none;transition:left .9s cubic-bezier(.3,.7,.3,1),top .9s cubic-bezier(.3,.7,.3,1)}
+.wt-cursor::before{content:"";position:absolute;inset:0;clip-path:polygon(0 0,0 85%,30% 62%,48% 100%,62% 94%,45% 58%,82% 58%);background:#111;filter:drop-shadow(0 0 1px #fff) drop-shadow(0 1px 1px rgba(0,0,0,.3))}
+.wt-cursor.click::after{content:"";position:absolute;left:-10px;top:-10px;width:20px;height:20px;border-radius:50%;border:2px solid #2d6cff;animation:wtRipple .5s ease-out}
+@keyframes wtRipple{from{transform:scale(.3);opacity:1}to{transform:scale(1.6);opacity:0}}
+.wt-hl{outline:3px solid rgba(45,108,255,.45);outline-offset:2px}
+.wt-cap{font-weight:600;min-height:2.6em}
+.wt-ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.wt-dots{display:flex;gap:5px}.wt-dots button{width:9px;height:9px;padding:0;border-radius:50%;border:0;background:var(--line)}.wt-dots button.on{background:var(--accent)}
+@media (prefers-reduced-motion: reduce){.wt-cursor{transition:none}.wt-cursor.click::after{animation:none}.wt-scene{transition:none}}
 #hlpBox ol{margin:10px 0 6px;padding-left:20px;display:flex;flex-direction:column;gap:6px;color:var(--soft);font-size:.88rem}
 #hlpState.ok{color:var(--done)}#hlpState.warn{color:var(--warn)}
+#pickBox{border:1px solid var(--line);border-radius:16px;padding:14px;background:var(--surface);display:flex;flex-direction:column;gap:12px}
+.pick-head{display:flex;gap:10px;align-items:center;justify-content:space-between}.pick-head b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pick-stage{position:relative;aspect-ratio:16/9;max-height:62vh;border-radius:12px;overflow:hidden;background:#000}
+.pick-stage>div,.pick-stage iframe,.pick-stage img,.pick-stage video{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:contain}
+.pick-track{position:relative;height:34px}
+.pick-track::before{content:"";position:absolute;left:0;right:0;top:14px;height:6px;border-radius:6px;background:var(--line)}
+.pick-fill{position:absolute;top:14px;height:6px;border-radius:6px;background:var(--accent)}
+.pick-track input[type=range]{position:absolute;left:0;top:0;width:100%;height:34px;margin:0;padding:0;border:0;background:transparent;pointer-events:none;-webkit-appearance:none;appearance:none}
+.pick-track input[type=range]::-webkit-slider-runnable-track{background:transparent;border:0}
+.pick-track input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;pointer-events:auto;width:18px;height:28px;border-radius:6px;background:var(--accent);border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35);cursor:ew-resize}
+.pick-track input[type=range]::-moz-range-thumb{pointer-events:auto;width:16px;height:26px;border-radius:6px;background:var(--accent);border:2px solid #fff;cursor:ew-resize}
+.pick-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.pick-row input[type=text]{width:6.5em;font-family:var(--f-mono)}
+.al-cliptag{font:600 .74rem var(--f-mono);color:var(--accent);background:var(--accent-soft);border-radius:999px;padding:2px 8px;display:inline-flex;gap:6px;align-items:center}
+.al-cliptag button{all:unset;cursor:pointer;opacity:.7}
 .skipbox{border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--warn-soft)}
 .skipbox summary{cursor:pointer;font-weight:600;color:var(--warn)}
 .skipbox ul{margin:8px 0 2px;padding-left:18px;display:flex;flex-direction:column;gap:4px;font-size:.86rem}
@@ -451,7 +506,7 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
 <div class="frost" aria-hidden="true"></div>
 
 <nav class="nav">
-  <a class="brand" href="./"><img src="logo.svg" alt="" width="34" height="34">Sheet Source Downloader</a>
+  <a class="brand" href="./"><img src="logo.svg" alt="" width="34" height="34">Source Grab</a>
   <div class="nav-r">
     <span class="ver" id="verChip">v1.7</span>
     <button id="alertsBtn" class="ghost" hidden>Update alerts</button>
@@ -460,11 +515,11 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
 </nav>
 
 <section class="hero">
-  <span class="eyebrow">Sheet · Rows · Downloads</span>
-  <h1>Every video in your sheet, one click away.</h1>
-  <p>Load a Google Sheet, pick the rows you need, even just the ones with your name, and download every linked video: Drive links, direct links and ShareChat post IDs.</p>
+  <span class="eyebrow">Links · Sheets · Downloads</span>
+  <h1>Paste a link. Get the file.</h1>
+  <p>Paste any link, or load a Google Sheet and pick the rows you need, and download the original videos, photos and files: Drive links, direct links and ShareChat posts.</p>
   <div class="hero-cta"><a class="btn primary" href="#start">Start now</a><a class="btn ghost" href="#demo">Watch how it works</a><button class="ghost" id="installBtn2" hidden>Install on this computer</button></div>
-  <div class="demo" id="demo" aria-label="Walkthrough video: how Sheet Source Downloader works">
+  <div class="demo" id="demo" aria-label="Walkthrough video: how Source Grab works">
     <div class="screen" id="dScreen">
       <div class="win-bar"><i></i><i></i><i></i><span id="dWinTitle">Rebadging tracker · Google Sheets</span></div>
 
@@ -482,7 +537,7 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
       <!-- Scene 2-4: the tool -->
       <div class="scene" id="sc2">
         <div class="tl">
-          <div class="tl-h"><img src="logo.svg" alt=""><b>Sheet Source Downloader</b></div>
+          <div class="tl-h"><img src="logo.svg" alt=""><b>Source Grab</b></div>
           <div class="tl-row"><div class="tl-in big" id="dLink"><span class="ph">Paste a Google Sheet link</span><span class="tx"></span><i class="caret"></i></div><div class="tl-btn" id="dOpen">Open sheet</div></div>
           <div class="tl-ok" id="dOpened">Opened “Rebadging tracker” · 3 tabs</div>
           <div class="tl-row">
@@ -556,7 +611,7 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
 <div class="wrap" id="start">
   <div class="apptabs" role="tablist" aria-label="What to download">
     <button id="tabSheet" role="tab" aria-selected="true">Sheet downloads</button>
-    <button id="tabAny" role="tab" aria-selected="false">Any link<span class="newtag">NEW</span></button>
+    <button id="tabAny" role="tab" aria-selected="false">Any link<span class="newtag" data-new>NEW</span></button>
   </div>
   <div id="paneSheet">
 
@@ -698,6 +753,13 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
       <span class="hint" id="hlpState" hidden></span>
       <details id="hlpBox" hidden>
         <summary>Optional: SSD Helper for YouTube, Instagram and other sites</summary>
+        <div class="wt" id="wt">
+          <div class="wt-top"><b>▶ Quick walkthrough</b><span class="hint" id="wtLen"></span>
+            <div class="wt-seg" role="tablist" aria-label="Choose your computer"><button type="button" role="tab" data-os="mac">Mac</button><button type="button" role="tab" data-os="win">Windows</button></div></div>
+          <div class="wt-screen" id="wtScreen" aria-live="polite"></div>
+          <div class="wt-cap" id="wtCap"></div>
+          <div class="wt-ctl"><button type="button" class="primary" id="wtPlay">▶ Play</button><button type="button" class="ghost" id="wtPrev" aria-label="Previous step">‹</button><div class="wt-dots" id="wtDots"></div><button type="button" class="ghost" id="wtNext" aria-label="Next step">›</button><span class="hint" id="wtStep"></span></div>
+        </div>
         <p class="hint">Only needed if you download from YouTube, Instagram and similar sites. It's a small free app you install once; it downloads those links on your own computer. Everyone else can ignore this.</p>
         <ol>
           <li>Download it: <a id="hlpMac" href="helper/SSD-Helper-Mac.zip" download>Mac</a> · <a id="hlpWin" href="helper/SSD-Helper-Windows.zip" download>Windows</a>.</li>
@@ -715,8 +777,22 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
       <h2><b>2</b>Download</h2>
       <div id="alMsg" hidden></div>
       <div id="alList" class="al-list"></div>
+      <div id="pickBox" hidden>
+        <div class="pick-head"><b id="pickTitle"></b><button class="ghost" id="pickClose" type="button">Close</button></div>
+        <div class="pick-stage"><div id="pickPlayer"></div><video id="pickVid" controls playsinline preload="metadata" hidden></video><img id="pickThumb" alt="" hidden referrerpolicy="no-referrer"></div>
+        <div class="pick-track" id="pickTrack"><div class="pick-fill" id="pickFill"></div><input type="range" id="pickA" min="0" max="0" step="0.1" value="0" aria-label="Start of the part"><input type="range" id="pickB" min="0" max="0" step="0.1" value="0" aria-label="End of the part"></div>
+        <div class="pick-row">
+          <button class="ghost" id="pickSetA" type="button">⟦ Start here</button>
+          <input type="text" id="pickS" aria-label="Start time" value="0:00.0"><span>to</span><input type="text" id="pickE" aria-label="End time" value="0:00.0">
+          <button class="ghost" id="pickSetB" type="button">End here ⟧</button>
+          <button class="ghost" id="pickPlay" type="button">▶ Play the part</button>
+          <span class="hint" id="pickLen"></span>
+        </div>
+        <div class="pick-row"><button class="primary" id="pickUse" type="button">Download this part</button><button class="ghost" id="pickWhole" type="button">Whole video</button><span class="hint" id="pickMsg"></span></div>
+      </div>
       <div class="al-bar">
         <button class="primary" id="alGo">Download all</button>
+        <label class="autosort" id="pickWrap" title="Shows a preview with two markers so you download only the part you need (YouTube and other sites, with the SSD Helper)"><input type="checkbox" id="alPick"> ✂ Pick a part (preview)<span class="newtag" data-new>NEW</span></label>
         <label class="autosort"><input type="checkbox" id="alFolders"> Save into folders (Any link › Videos, Images…)</label>
         <label class="autosort"><input type="checkbox" id="alSkip" checked> Skip links I've already downloaded</label>
       </div>
@@ -1295,7 +1371,7 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
   const SC_ORIGIN = "https://master.sharechat.com";
   // Bookmark run on Master Tool: hands the login over to this page by window message (never via the address bar).
   // Opened from "Connect ShareChat": answers the waiting tool window and closes. Clicked on its own: opens the tool and hands over there.
-  const SC_BMK = "javascript:(()=>{const T='__TOOL__',P='__PATH__';if(location.host!=='master.sharechat.com'){alert('Click this bookmark on Master Tool (master.sharechat.com).');return}let s={};try{s=JSON.parse(localStorage.getItem('vuexState')||'{}')}catch(e){}if(!s.ACCESS_TOKEN){alert('Log in to Master Tool first, then click the bookmark again.');return}const k={type:'svd-key',u:s.USERNAME,r:String(s.BOT_USER),t:s.ACCESS_TOKEN};let ok=false;addEventListener('message',e=>{if(e.origin!==T||!e.data)return;if(e.data.type==='svd-ready'){e.source.postMessage(k,T)}if(e.data.type==='svd-got'&&!ok){ok=true;document.title='Connected';if(window.opener&&!window.opener.closed){alert('ShareChat connected. This window will close.');window.close()}else alert('ShareChat connected. Go back to Sheet Source Downloader.')}});if(window.opener){try{window.opener.postMessage({type:'svd-hello'},T)}catch(e){}}setTimeout(()=>{if(!ok)window.open(T+P+'\\x23connect','_blank')},1500)})()".replace("__TOOL__", location.origin.indexOf("github.io") > 0 ? location.origin : "https://sheet-source-downloader-sharechat.github.io").replace("__PATH__", location.origin.indexOf("github.io") > 0 ? location.pathname.replace(/[^\/]*$/, "") : "/sheet-video-downloader/");
+  const SC_BMK = "javascript:(()=>{const T='__TOOL__',P='__PATH__';if(location.host!=='master.sharechat.com'){alert('Click this bookmark on Master Tool (master.sharechat.com).');return}let s={};try{s=JSON.parse(localStorage.getItem('vuexState')||'{}')}catch(e){}if(!s.ACCESS_TOKEN){alert('Log in to Master Tool first, then click the bookmark again.');return}const k={type:'svd-key',u:s.USERNAME,r:String(s.BOT_USER),t:s.ACCESS_TOKEN};let ok=false;addEventListener('message',e=>{if(e.origin!==T||!e.data)return;if(e.data.type==='svd-ready'){e.source.postMessage(k,T)}if(e.data.type==='svd-got'&&!ok){ok=true;document.title='Connected';if(window.opener&&!window.opener.closed){alert('ShareChat connected. This window will close.');window.close()}else alert('ShareChat connected. Go back to Source Grab.')}});if(window.opener){try{window.opener.postMessage({type:'svd-hello'},T)}catch(e){}}setTimeout(()=>{if(!ok)window.open(T+P+'\\x23connect','_blank')},1500)})()".replace("__TOOL__", location.origin.indexOf("github.io") > 0 ? location.origin : "https://sheet-source-downloader-sharechat.github.io").replace("__PATH__", location.origin.indexOf("github.io") > 0 ? location.pathname.replace(/[^\/]*$/, "") : "/sheet-video-downloader/");
   $("scBmk").href = SC_BMK;
   $("scBmk").onclick = e => { e.preventDefault(); alert("Drag this button up to your bookmarks bar (don't click it here). Show the bar with Ctrl/Cmd + Shift + B."); };
 
@@ -1678,14 +1754,103 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
       starting: "SSD Helper is setting up its download tools (first start only, a minute or two).",
       ready: "Found it ✓ YouTube, Instagram and other links now download on this computer."
     };
-    const HLP_LATEST = "1.0.2";   // 1.0.2 adds Instagram photo and carousel posts
+    let HLP_LATEST = "1.0.4";   // replaced by helper/latest.json when it loads · 1.0.4 updates itself
+    fetch("helper/latest.json?t=" + Date.now(), { cache:"no-store" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.version){ HLP_LATEST = j.version; if (hlpS === "ready") hlpChanged(); } }).catch(() => {});
+    let hlpUpdating = false;
+    async function updateHelper(){
+      if (hlpUpdating) return; hlpUpdating = true; const st = $("hlpState"); const from = hlp && hlp.helper;
+      st.className = "hint warn"; st.textContent = "Updating the SSD Helper… (about a minute; nothing to click)";
+      try{
+        const r = await hfetch("/api/update", { method:"POST", signal: AbortSignal.timeout(15 * 60000) }); const j = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(j.error || ("update failed (" + r.status + ")"));
+        if (j.upToDate){ hlpUpdating = false; await checkHelper(true); hlpChanged(); return; }
+        for (let i = 0; i < 90; i++){ await sleep(1000); await checkHelper(true); if (hlp && hlp.helper && hlp.helper !== from) break; }
+        hlpUpdating = false; hlpChanged();
+        if (hlp && hlp.helper !== from){ st.className = "hint ok"; st.textContent = "SSD Helper updated to " + hlp.helper + " ✓ It will keep itself up to date from now on."; }
+        else { st.className = "hint warn"; st.textContent = "The update is taking longer than usual. Leave it a minute, then refresh this page."; }
+      }catch(e){ hlpUpdating = false; st.className = "hint warn"; st.textContent = "Couldn't update the helper: " + (e.message || e) + ". Try again later."; }
+    }
     const older = (a, b) => { const x = String(a||"0").split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < 3; i++){ if ((x[i]||0) !== (y[i]||0)) return (x[i]||0) < (y[i]||0); } return false; };
+    // ===== Quick walkthrough: Mac, then Windows (or the other way round), as a short animated "video" =====
+    const WT = (() => {
+      const app = (inner, w = "74%", l = "13%", t = "10%") => `<div class="wt-win" style="left:${l};top:${t};width:${w}"><div class="wt-bar"><i></i><i></i><i></i><span>Source Grab</span></div><div class="wt-body">${inner}</div></div>`;
+      const card = (right, sub) => `<div class="wt-card"><div class="wt-thumb"></div><div style="flex:1;min-width:0"><div style="font-weight:600">THE ONE - RETRO | Suriya…</div><div class="${sub ? "wt-green" : "wt-red"}">${sub || "This link can’t be downloaded here. Paste a Drive or direct link to the original video."}</div></div>${right}</div>`;
+      const common = os => [
+        { cap: "1 · Paste a YouTube or Instagram link in Any link, then click Use SSD Helper.", html: app(card('<span class="wt-btn" data-t>Use SSD Helper</span>')) },
+        { cap: "2 · The steps open. Click " + (os === "mac" ? "Mac" : "Windows") + " to download the helper (small and free).",
+          html: app(`<b>Optional: SSD Helper for YouTube, Instagram and other sites</b><div class="wt-row wt-muted">1. Download it: <span class="wt-btn" ${os === "mac" ? "data-t" : ""}>Mac</span><span class="wt-btn" ${os === "win" ? "data-t" : ""}>Windows</span></div><div class="wt-muted">2. Open the zip and double-click SSD Helper…</div>`) +
+                `<div class="wt-dl" data-late>⬇ SSD-Helper-${os === "mac" ? "Mac" : "Windows"}.zip · done</div>` }];
+      const finish = [
+        { cap: "Back in Source Grab, click Check for helper. If Chrome asks to reach apps on this device, click Allow.",
+          html: app(`<div class="wt-row"><span class="wt-btn">Check for helper</span><span class="wt-muted">Checking…</span></div>`) +
+                `<div class="wt-bubble"><b>sheet-source-downloader-sharechat.github.io wants to</b><span class="wt-muted">Access other apps and services on this device</span><div class="wt-row" style="justify-content:flex-end"><span class="wt-btn">Block</span><span class="wt-btn pri" data-t>Allow</span></div></div>` },
+        { cap: "Done. The green line says SSD Helper ready: click Download. From now on the helper starts by itself and keeps itself updated.",
+          html: app(`<div class="wt-green">SSD Helper ready · YouTube, Instagram and other sites download to Downloads › Any link</div>` + card('<span class="wt-btn pri" data-t>Download</span>', "downloads with SSD Helper on this computer")) }];
+      const mac = [...common("mac"),
+        { cap: "3 · Open the zip in Downloads, then double-click SSD Helper.",
+          html: app(`<div class="wt-row"><div class="wt-file"><div class="wt-icon" style="background:#c9d3e6">zip</div>SSD-Helper-Mac.zip</div><div class="wt-file" data-t><div class="wt-icon">SG</div>SSD Helper</div></div>`, "60%", "20%") },
+        { cap: "4 · First time only: macOS says it can't check the app. Click Done (this is normal for apps from outside the App Store).",
+          html: `<div class="wt-win" style="left:30%;top:14%;width:40%"><div class="wt-body" style="align-items:center;text-align:center"><div class="wt-icon">SG</div><b>“SSD Helper” Not Opened</b><span class="wt-muted">macOS could not verify this app is free of malware.</span><div class="wt-row"><span class="wt-btn sq" data-t>Done</span><span class="wt-btn sq">Move to Trash</span></div></div></div>` },
+        { cap: "5 · Open System Settings → Privacy & Security, scroll down and click Open Anyway. Then Open Anyway once more (your Mac may ask for your password).",
+          html: `<div class="wt-win" style="left:10%;top:8%;width:80%"><div class="wt-bar"><i></i><i></i><i></i><span>Privacy &amp; Security</span></div><div class="wt-body"><b>Security</b><div class="wt-row" style="justify-content:space-between"><span class="wt-muted">“SSD Helper” was blocked to protect your Mac.</span><span class="wt-btn sq" data-t>Open Anyway</span></div></div></div>` },
+        ...finish];
+      const win = [...common("win"),
+        { cap: "3 · Open the zip from your Downloads, then double-click SSD Helper.",
+          html: `<div class="wt-win" style="left:14%;top:10%;width:72%"><div class="wt-bar"><i></i><i></i><i></i></div><div class="wt-body"><span class="wt-muted">Downloads › SSD-Helper-Windows.zip</span><div class="wt-row"><div class="wt-file" data-t><div class="wt-icon">SG</div>SSD Helper.exe</div></div></div></div>` },
+        { cap: "4 · First time only: a blue “Windows protected your PC” box may appear. Click More info…",
+          html: `<div class="wt-blue"><h4>Windows protected your PC</h4><p>Microsoft Defender SmartScreen prevented an unrecognized app from starting.</p><span class="wt-link" data-t>More info</span><div style="margin-top:auto;align-self:flex-end"><span class="wt-btn blue">Don't run</span></div></div>` },
+        { cap: "5 · …then Run anyway. You only do this once.",
+          html: `<div class="wt-blue"><h4>Windows protected your PC</h4><p>App: SSD Helper.exe<br>Publisher: Unknown publisher</p><div style="margin-top:auto;align-self:flex-end;display:flex;gap:8px"><span class="wt-btn blue" data-t>Run anyway</span><span class="wt-btn blue">Don't run</span></div></div>` },
+        ...finish];
+      return { mac, win };
+    })();
+    let wtOS = /Win/i.test(navigator.userAgent) ? "win" : "mac", wtI = 0, wtTimer = null, wtPlaying = false, wtChain = false;
+    const wtReduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    function wtRender(){
+      const steps = WT[wtOS], sc = $("wtScreen"); if (!sc) return;
+      sc.className = "wt-screen" + (wtOS === "win" ? " win" : "");
+      sc.innerHTML = '<div class="wt-scene on">' + steps[wtI].html + '</div><div class="wt-cursor" id="wtCur"></div>';
+      $("wtCap").textContent = (wtOS === "mac" ? "Mac · " : "Windows · ") + steps[wtI].cap;
+      $("wtStep").textContent = "Step " + (wtI + 1) + " of " + steps.length;
+      $("wtLen").textContent = (wtOS === "mac" ? "Mac" : "Windows") + " · about " + Math.round(steps.length * 4.2) + " seconds";
+      document.querySelectorAll("#wt .wt-seg button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.os === wtOS)));
+      const dots = $("wtDots"); dots.innerHTML = ""; steps.forEach((_, k) => { const d = document.createElement("button"); d.type = "button"; d.className = k === wtI ? "on" : ""; d.setAttribute("aria-label", "Step " + (k + 1)); d.onclick = () => { wtStop(); wtI = k; wtRender(); }; dots.appendChild(d); });
+      const late = sc.querySelector("[data-late]"); if (late){ late.style.opacity = "0"; setTimeout(() => { late.style.transition = "opacity .4s"; late.style.opacity = "1"; }, 1900); }
+      const cur = $("wtCur"), target = sc.querySelector("[data-t]");
+      if (target){
+        const r = sc.getBoundingClientRect();
+        const go = () => { const t = target.getBoundingClientRect(); cur.style.left = (t.left - r.left + t.width * .55) + "px"; cur.style.top = (t.top - r.top + t.height * .55) + "px"; };
+        if (wtReduced){ go(); target.classList.add("wt-hl"); }
+        else { setTimeout(go, 250); setTimeout(() => { cur.classList.add("click"); target.classList.add("wt-hl"); }, 1300); }
+      } else cur.hidden = true;
+    }
+    function wtStop(){ wtPlaying = false; clearTimeout(wtTimer); $("wtPlay").textContent = "▶ Play"; }
+    function wtTick(){
+      if (!wtPlaying) return;
+      wtTimer = setTimeout(() => {
+        if (!wtPlaying) return;
+        if (wtI < WT[wtOS].length - 1){ wtI++; wtRender(); wtTick(); }
+        else if (!wtChain){ wtChain = true; wtOS = wtOS === "mac" ? "win" : "mac"; wtI = 0; $("wtCap").textContent = "Next: " + (wtOS === "mac" ? "Mac" : "Windows") + "…"; setTimeout(() => { if (wtPlaying){ wtRender(); wtTick(); } }, 1200); }
+        else { wtStop(); $("wtPlay").textContent = "↻ Replay"; }
+      }, 4200);
+    }
+    function wtStart(){ if (wtPlaying){ wtStop(); return; } if ($("wtPlay").textContent.includes("Replay")){ wtI = 0; wtChain = false; } wtPlaying = true; $("wtPlay").textContent = "❚❚ Pause"; wtRender(); wtTick(); }
     function hlpChanged(){
       const st = $("hlpState");
       $("alHint").textContent = hlpReady()
         ? "Works with Google Drive files, direct links to a file, ShareChat posts, and, with the SSD Helper on this computer, YouTube, Instagram (videos and photos) and other sites."
         : "Works with Google Drive files (your own Google access), direct links to a file (.mp4, .mov, .jpg, .png, .gif, .pdf…) and ShareChat posts. YouTube, Instagram and other sites can't be downloaded here: paste a Drive or direct link to the original video instead.";
-      if (hlpS === "ready" && hlp && older(hlp.helper, HLP_LATEST)){ st.hidden = false; st.className = "hint warn"; st.innerHTML = ""; st.append("SSD Helper " + hlp.helper + " is ready, but a newer version can also save Instagram photos. ", Object.assign(document.createElement("a"), { href: /Win/i.test(navigator.userAgent) ? "helper/SSD-Helper-Windows.zip" : "helper/SSD-Helper-Mac.zip", textContent: "Download the update" }), " and open it once; it replaces the old one."); $("hlpBox").hidden = true; }
+      if (hlpUpdating){ /* keep the "Updating…" line */ }
+      else if (hlpS === "ready" && hlp && older(hlp.helper, HLP_LATEST)){
+        st.hidden = false; st.className = "hint warn"; st.innerHTML = ""; $("hlpBox").hidden = true;
+        if (older(hlp.helper, "1.0.4")){   // these versions can't update themselves: one last manual update
+          st.append("SSD Helper " + hlp.helper + " works, but there's a newer version (Instagram photos, previews, and it updates itself from then on). One last manual update: ",
+            Object.assign(document.createElement("a"), { href: /Win/i.test(navigator.userAgent) ? "helper/SSD-Helper-Windows.zip" : "helper/SSD-Helper-Mac.zip", textContent: "download it" }), ", open the zip and double-click SSD Helper once.");
+        } else {
+          const ub = Object.assign(document.createElement("button"), { className: "ghost", textContent: "Update now" }); ub.style.marginLeft = "8px"; ub.onclick = updateHelper;
+          st.append("A newer SSD Helper (" + HLP_LATEST + ") is ready. It installs itself in the background, or ", ub);
+        }
+      }
       else if (hlpS === "ready"){ st.hidden = false; st.className = "hint ok"; st.textContent = "SSD Helper ready · YouTube, Instagram and other sites download to Downloads › Any link"; $("hlpBox").hidden = true; }
       else if (hlpS === "starting"){ st.hidden = false; st.className = "hint warn"; st.textContent = "SSD Helper starting: " + ((hlp && hlp.setup) || "setting up…"); }
       else if (hlpS === "blocked"){ st.hidden = false; st.className = "hint warn"; st.textContent = "SSD Helper blocked by Chrome · allow local network access"; }
@@ -1695,7 +1860,7 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
       const every = hlpS === "starting" ? 3000 : hlpS === "ready" ? 20000 : 0;
       if (every) hlpTimer = setTimeout(() => checkHelper(true), every);
     }
-    function showHelperBox(text){ const bx = $("hlpBox"); bx.hidden = false; bx.open = true; if (text) $("hlpMsg").textContent = text; bx.scrollIntoView({ behavior:"smooth", block:"center" }); }
+    function showHelperBox(text){ const bx = $("hlpBox"); bx.hidden = false; bx.open = true; setTimeout(wtRender, 0); if (text) $("hlpMsg").textContent = text; bx.scrollIntoView({ behavior:"smooth", block:"center" }); }
     async function pollJob({ get, every, stallMs, maxMs, onTick }){
       const t0 = Date.now(); let last = "", lastChange = Date.now(), misses = 0;
       for (;;){
@@ -1720,7 +1885,7 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
         while (st === "starting" && Date.now() - t0 < 240000){ it.msg = HLP_TEXT.starting + " " + ((hlp && hlp.setup) || ""); draw(); await sleep(3000); st = await checkHelper(true); }
       }
       if (st !== "ready"){ showHelperBox(HLP_TEXT[st] || HLP_TEXT.missing); throw new Error(HLP_TEXT[st] || HLP_TEXT.missing); }
-      const r = await hfetch("/api/job", { method:"POST", headers:{ "Content-Type":"text/plain" }, signal: AbortSignal.timeout(15000), body: JSON.stringify({ url: it.url, format: "video" }) });
+      const r = await hfetch("/api/job", { method:"POST", headers:{ "Content-Type":"text/plain" }, signal: AbortSignal.timeout(15000), body: JSON.stringify({ url: it.url, format: "video", start: it.start || "", end: it.end || "" }) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok || !j.id) throw new Error(j.error || ("Helper error " + r.status));
       const s = await pollJob({ every:1500, stallMs:5*60000, maxMs:3*3600000,
@@ -1728,6 +1893,81 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
         onTick: s => { it.msg = s.status === "queued" ? "Waiting for the helper…" : "Downloading on this computer… " + Math.round((s.progress || 0) * 100) + "%" + (s.speed ? " · " + s.speed : "") + (s.eta ? " · " + s.eta + " left" : ""); draw(); } });
       if (s.status === "error") throw new Error(s.error || "The helper couldn't download this link.");
       it.st = "ok"; it.jid = j.id; it.msg = "In Downloads › Any link · " + s.file + (s.size ? " · " + (s.size/1048576).toFixed(1) + " MB" : "");
+    }
+    // ===== ✂ Pick a part: preview with two markers; the helper then downloads only that part =====
+    const pickFmt = x => { x = Math.max(0, +x || 0); const h = Math.floor(x/3600), m = Math.floor(x/60) % 60, sec = x - Math.floor(x/60)*60; return (h ? h + ":" + String(m).padStart(2,"0") : m) + ":" + (sec < 10 ? "0" : "") + sec.toFixed(1); };
+    const pickParse = v => { const p = String(v||"").trim().split(":").map(Number); if (!p.length || p.some(isNaN)) return NaN; return p.reduce((a,b) => a*60 + b, 0); };
+    let pickIt = null, ytP = null, ytReady = null, pickDur = 0, pickStop = null, pv = null, pickTouched = false;   // pv: the preview player in use
+    function loadYT(){
+      if (ytReady) return ytReady;
+      ytReady = new Promise((res, rej) => { if (window.YT && window.YT.Player) return res(); window.onYouTubeIframeAPIReady = () => res();
+        const sc = document.createElement("script"); sc.src = "https://www.youtube.com/iframe_api"; sc.onerror = () => { ytReady = null; rej(new Error("YouTube player didn't load")); }; document.head.appendChild(sc); });
+      return ytReady;
+    }
+    const pickNow = () => { try{ return pv ? pv.now() : NaN; }catch(e){ return NaN; } };
+    function pickSet(a, b, seekTo){
+      const d = pickDur || Math.max(a, b, 1);
+      a = Math.max(0, Math.min(a, d)); b = Math.max(0, Math.min(b, d)); if (b < a) [a, b] = [b, a];
+      $("pickA").value = a; $("pickB").value = b; $("pickS").value = pickFmt(a); $("pickE").value = pickFmt(b);
+      $("pickFill").style.left = (a / d * 100) + "%"; $("pickFill").style.width = ((b - a) / d * 100) + "%";
+      $("pickLen").textContent = pickDur ? "Part length " + pickFmt(b - a) + " of " + pickFmt(pickDur) : "Part length " + pickFmt(b - a);
+      if (seekTo != null && pv){ try{ pv.seek(seekTo); }catch(e){} }
+    }
+    function pickDuration(d){
+      pickDur = Math.max(0, +d || 0); ["pickA", "pickB"].forEach(id => { $(id).max = pickDur || 0; $(id).disabled = !pickDur; });
+      if (pickTouched){ pickSet(+$("pickA").value, +$("pickB").value); return; }   // never move markers the person already placed
+      const n = v => v === "" || v == null ? NaN : +v;
+      pickSet(isNaN(n(pickIt.start)) ? 0 : +pickIt.start, isNaN(n(pickIt.end)) ? pickDur : +pickIt.end);
+    }
+    function pickReset(){
+      clearInterval(pickStop);
+      if (ytP && ytP.destroy){ try{ ytP.destroy(); }catch(e){} } ytP = null; pv = null;
+      $("pickPlayer").outerHTML = '<div id="pickPlayer"></div>';
+      const v = $("pickVid"); v.pause(); v.removeAttribute("src"); v.load(); v.hidden = true;
+      $("pickThumb").hidden = true; ["pickSetA", "pickSetB", "pickPlay"].forEach(id => $(id).disabled = true);
+    }
+    const livePlayer = () => ["pickSetA", "pickSetB", "pickPlay"].forEach(id => $(id).disabled = false);
+    async function openPick(it){
+      pickIt = it; pickTouched = false; pickReset(); $("pickBox").hidden = false;
+      $("pickTitle").textContent = it.title || it.url; $("pickMsg").textContent = "Loading the preview…";
+      pickDuration(it.durSec || 0);
+      $("pickBox").scrollIntoView({ behavior:"smooth", block:"center" });
+      if (it.site === "youtube" && it.yt){
+        try{
+          await loadYT(); if (pickIt !== it) return;
+          let ytOk = false, ytFell = false;   // fall back to the helper preview at most once
+          ytP = new YT.Player("pickPlayer", { videoId: it.yt, host: "https://www.youtube-nocookie.com", playerVars: { rel: 0, playsinline: 1, modestbranding: 1 },
+            events: { onReady: () => { if (pickIt !== it) return; ytOk = true; pv = { now: () => ytP.getCurrentTime(), seek: t => ytP.seekTo(t, true), play: () => ytP.playVideo(), pause: () => ytP.pauseVideo() };
+                        livePlayer(); $("pickMsg").textContent = "Drag the two markers, or play the video and press Start here / End here."; const d = ytP.getDuration(); if (d){ it.durSec = d; pickDuration(d); } },
+                      onError: e => { if (pickIt !== it) return; if (ytFell) return; if (!ytOk || e.data === 101 || e.data === 150 || e.data === 152){ ytFell = true; helperPreview(it, "This video doesn't allow playing on other sites, so the preview comes through the SSD Helper…"); } else $("pickMsg").textContent = "The preview stopped playing, but your markers are kept. Download this part still works."; } } });
+        }catch(e){ helperPreview(it, "Loading the preview through the SSD Helper…"); }
+      } else helperPreview(it, "Loading the preview through the SSD Helper…");
+    }
+    // Preview streamed by the helper (same computer, same internet): works for videos that block embedding and for other sites.
+    async function helperPreview(it, msg){
+      if (ytP && ytP.destroy){ try{ ytP.destroy(); }catch(e){} ytP = null; $("pickPlayer").outerHTML = '<div id="pickPlayer"></div>'; }
+      pv = null; $("pickMsg").textContent = msg;
+      let j = null;
+      try{ const r = await hfetch("/api/preview?url=" + encodeURIComponent(it.url), { signal: AbortSignal.timeout(45000) }); if (r.status === 404) j = { old: true }; else j = await r.json(); }catch(e){}
+      if (pickIt !== it) return;
+      if (j && j.url){
+        const v = $("pickVid"); v.hidden = false; v.src = j.url;
+        pv = { now: () => v.currentTime, seek: t => { v.currentTime = t; }, play: () => v.play(), pause: () => v.pause() };
+        v.onloadedmetadata = () => { if (!j.duration && !it.durSec && isFinite(v.duration) && v.duration > 0){ it.durSec = v.duration; pickDuration(v.duration); } };   // the site's own length wins
+        v.onerror = () => { if (pickIt === it) pickThumbMode(it, "The preview didn't play. Type the start and end times instead."); };
+        if (j.duration && !it.durSec){ it.durSec = j.duration; pickDuration(j.duration); }
+        livePlayer(); $("pickMsg").textContent = "Drag the two markers, or play the video and press Start here / End here.";
+        return;
+      }
+      if (j && j.duration && !it.durSec){ it.durSec = j.duration; pickDuration(j.duration); }
+      pickThumbMode(it, j && j.old ? "Update the SSD Helper to see a preview here (link in the green line above). You can still type the start and end times."
+        : (j && j.error) ? "No preview for this link (" + j.error + "). Type the start and end times instead." : "No preview for this link. Type the start and end times instead.");
+    }
+    function pickThumbMode(it, msg){
+      pv = null; ["pickSetA", "pickSetB", "pickPlay"].forEach(id => $(id).disabled = true); $("pickVid").hidden = true;
+      if (it.thumb){ $("pickThumb").src = it.thumb; $("pickThumb").hidden = false; }
+      if (!pickDur){ ["pickA", "pickB"].forEach(id => $(id).disabled = true); }
+      $("pickMsg").textContent = msg;
     }
     function ytId(u){ try{ const x = new URL(u); if (/youtu\.be$/.test(x.hostname)) return x.pathname.slice(1).split("/")[0]; if (x.searchParams.get("v")) return x.searchParams.get("v"); const m = x.pathname.match(/\/(shorts|embed|live)\/([\w-]{6,})/); return m ? m[2] : ""; }catch(e){ return ""; } }
     // Public title + thumbnail (no download, no login): YouTube and Vimeo publish these for any page to show.
@@ -1779,11 +2019,13 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
         if (it.kind === "sc" && !scKey() && !it.st) sub.appendChild(el("span", "al-bad", "ShareChat post: this browser isn't connected to Master Tool, so it can't be downloaded here. Paste a Drive or direct link to the original video."));
         if (viaHelperOk(it) && !hlpOk() && !it.st){ sub.appendChild(el("span", "al-bad", it.why)); sub.appendChild(el("span", "hint", "Have the SSD Helper? It can download this on your computer.")); }
         else if (viaHelperOk(it) && hlpReady() && !it.st) sub.appendChild(el("span", "", "downloads with SSD Helper on this computer"));
+        if (viaHelperOk(it) && (it.start || it.end)){ const t = el("span", "al-cliptag", "✂ " + pickFmt(+it.start || 0) + " – " + (it.end ? pickFmt(+it.end) : "end")); const x = el("button", "", "✕"); x.title = "Download the whole video"; x.onclick = () => { it.start = it.end = ""; draw(); }; t.appendChild(x); sub.appendChild(t); }
         if (it.msg) sub.appendChild(el("span", it.st === "fail" || (it.kind === "skip" && !viaHelperOk(it)) ? "al-bad" : "", it.msg));
         main.appendChild(sub);
         const act = el("div", "al-act"), [stTxt, stCls] = statusOf(it); act.appendChild(el("span", "al-st " + stCls, stTxt));
         if (viaHelperOk(it)){
-          if (hlpOk() || it.st){ const b = el("button", "ghost", it.st && it.st !== "busy" ? "Again" : "Download"); b.disabled = it.st === "busy" || alRunning; b.onclick = () => grab(it, null); act.appendChild(b); }
+          if (hlpReady() && $("alPick").checked && it.st !== "busy"){ const pk = el("button", "ghost", "✂ Pick part"); pk.disabled = alRunning; pk.onclick = () => openPick(it); act.appendChild(pk); }
+          if (hlpOk() || it.st){ const b = el("button", "ghost", it.st && it.st !== "busy" ? "Again" : (it.start || it.end ? "Download part" : "Download")); b.disabled = it.st === "busy" || alRunning; b.onclick = () => grab(it, null); act.appendChild(b); }
           else { const b = el("button", "ghost", "Use SSD Helper"); b.title = "For people who installed the optional SSD Helper"; b.disabled = alRunning; b.onclick = () => grab(it, null); act.appendChild(b); }
           if (it.jid && hlpOk()){ const f = el("button", "ghost", "Show in folder"); f.onclick = () => hfetch("/api/reveal/" + it.jid).catch(() => {}); act.appendChild(f); }
         }
@@ -1943,7 +2185,39 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
       try{ localStorage.setItem("svd.tab", which); }catch(e){}
     }
     $("tabSheet").onclick = () => setTab("sheet");
+    // NEW badges: shown on the first visit after a big release, gone from the next visit until the next big release.
+    { const NEW_RELEASE = "2.13-pick-part-walkthrough"; let seen = null; try{ seen = localStorage.getItem("svd.newSeen"); localStorage.setItem("svd.newSeen", NEW_RELEASE); }catch(e){}
+      if (seen === NEW_RELEASE) document.querySelectorAll("[data-new]").forEach(n => n.remove()); }
     $("tabAny").onclick = () => setTab("any");
+    $("wtPlay").onclick = wtStart;
+    $("wtPrev").onclick = () => { wtStop(); wtI = Math.max(0, wtI - 1); wtRender(); };
+    $("wtNext").onclick = () => { wtStop(); wtI = Math.min(WT[wtOS].length - 1, wtI + 1); wtRender(); };
+    document.querySelectorAll("#wt .wt-seg button").forEach(b => b.onclick = () => { wtStop(); wtOS = b.dataset.os; wtI = 0; wtChain = false; wtRender(); });
+    $("hlpBox").addEventListener("toggle", () => { if ($("hlpBox").open) wtRender(); else wtStop(); });
+    try{ $("alPick").checked = localStorage.getItem("svd.pick") === "1"; }catch(e){}
+    $("alPick").onchange = () => {
+      try{ localStorage.setItem("svd.pick", $("alPick").checked ? "1" : "0"); }catch(e){}
+      if (!$("alPick").checked){ $("pickBox").hidden = true; pickReset(); draw(); return; }
+      if (!hlpReady()){ show($("alMsg"), "info", "Picking a part works with the SSD Helper (YouTube, Instagram and other sites). Click Use SSD Helper on a card to set it up."); draw(); return; }
+      draw(); const first = alItems.find(i => viaHelperOk(i) && !i.st); if (first) openPick(first);
+    };
+    const pickDrag = which => () => { pickTouched = true; let a = +$("pickA").value, b = +$("pickB").value; if (a > b){ if (which === "a") a = b; else b = a; } pickSet(a, b, which === "a" ? a : b); };
+    $("pickA").oninput = pickDrag("a"); $("pickB").oninput = pickDrag("b");
+    $("pickS").onchange = () => { pickTouched = true; const v = pickParse($("pickS").value); if (!isNaN(v)) pickSet(v, +$("pickB").value, v); else $("pickS").value = pickFmt($("pickA").value); };
+    $("pickE").onchange = () => { pickTouched = true; const v = pickParse($("pickE").value); if (!isNaN(v)){ if (!pickDur) { $("pickA").max = $("pickB").max = Math.max(v, +$("pickA").value); } pickSet(+$("pickA").value, v, v); } else $("pickE").value = pickFmt($("pickB").value); };
+    $("pickSetA").onclick = () => { pickTouched = true; const t = pickNow(); if (!isNaN(t)) pickSet(t, Math.max(t, +$("pickB").value)); };
+    $("pickSetB").onclick = () => { pickTouched = true; const t = pickNow(); if (!isNaN(t)) pickSet(Math.min(t, +$("pickA").value), t); };
+    $("pickPlay").onclick = () => { if (!pv) return; const a = +$("pickA").value, b = +$("pickB").value; clearInterval(pickStop); pv.seek(a); pv.play();
+      pickStop = setInterval(() => { const t = pickNow(); if (!isNaN(t) && t >= b){ pv.pause(); clearInterval(pickStop); } }, 200); };
+    $("pickClose").onclick = () => { $("pickBox").hidden = true; pickReset(); };
+    $("pickWhole").onclick = () => { if (!pickIt) return; pickIt.start = pickIt.end = ""; pickSet(0, pickDur || 0); $("pickMsg").textContent = "Whole video: click Download on the card."; draw(); };
+    $("pickUse").onclick = async () => {
+      if (!pickIt) return; const a = +$("pickA").value, b = +$("pickB").value;
+      if (!(b > a)){ $("pickMsg").textContent = "Set an end after the start."; return; }
+      pickIt.start = a > 0.05 ? a.toFixed(1) : ""; pickIt.end = !pickDur || b < pickDur - 0.05 ? b.toFixed(1) : "";
+      const it = pickIt; $("pickBox").hidden = true; pickReset();
+      await grab(it, null);
+    };
     $("hlpCheck").onclick = async () => { $("hlpCheck").disabled = true; $("hlpMsg").textContent = "Checking…"; const st = await checkHelper(true); hlpChanged(); $("hlpMsg").textContent = HLP_TEXT[st] || ""; $("hlpCheck").disabled = false;
       if (st === "ready"){ alItems.forEach(i => { if (viaHelperOk(i) && i.st === "fail"){ i.st = ""; i.msg = ""; } }); draw(); } };
     { const ua = navigator.userAgent || ""; if (/Mac/i.test(ua)) $("hlpStepWin").hidden = true; else if (/Win/i.test(ua)) $("hlpStepMac").hidden = true; }
@@ -2030,7 +2304,7 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
       const el = $(id); el.style.opacity = (id === "sc1" && t < 400) ? 1 : o; el.style.visibility = o > 0.01 || (id==="sc1"&&t<400) ? "visible" : "hidden";
       el.style.transform = "scale(" + (1.015 - 0.015*prog(t,a,a+600)) + ")";
     });
-    $("dWinTitle").textContent = t < 6000 ? "Rebadging tracker · Google Sheets" : t < 30500 ? "Sheet Source Downloader" : t < 35500 ? "Downloads" : "Sheet Source Downloader";
+    $("dWinTitle").textContent = t < 6000 ? "Rebadging tracker · Google Sheets" : t < 30500 ? "Source Grab" : t < 35500 ? "Downloads" : "Source Grab";
     // captions
     const c = CAPS.find(x => t >= x[0] && t < x[1]);
     if (c){ if (cap.textContent !== c[2]) cap.textContent = c[2]; cap.style.opacity = 1; } else cap.style.opacity = 0;
@@ -2154,7 +2428,7 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
     <div class="demo tu" id="tuDemo">
       <div class="screen" id="tuScreen">
         <div class="tu-chrome">
-          <div class="tu-tabs"><span class="tu-tab on"><img src="logo.svg" alt="">Sheet Source Downloader</span><span class="tu-tab">Google Sheets</span></div>
+          <div class="tu-tabs"><span class="tu-tab on"><img src="logo.svg" alt="">Source Grab</span><span class="tu-tab">Google Sheets</span></div>
           <div class="tu-addr"><span id="tuUrl">sheet-source-downloader-sharechat.github.io</span></div>
           <div class="tu-bm" id="tuBm"><span><i></i>My File</span><span><i></i>Video AI</span><span><i style="background:linear-gradient(135deg,#ff5c7a,#ffcf5c)"></i>Master Tool</span><span class="tu-bmnew" id="tuBmNew">⭐ Connect ShareChat</span></div>
         </div>
@@ -2498,7 +2772,7 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
       ul.hidden = !(v.notes && v.notes.length);
       $("toast").hidden = false;
       if (document.hidden && "Notification" in window && Notification.permission === "granted"){
-        try{ new Notification("Sheet Source Downloader " + v.version, { body: v.title || "A new version is ready", icon: "icon-192.png" }); }catch(e){}
+        try{ new Notification("Source Grab " + v.version, { body: v.title || "A new version is ready", icon: "icon-192.png" }); }catch(e){}
       }
     }catch(e){}
   }
@@ -2537,7 +2811,7 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
     if (deferred){ deferred.prompt(); try{ await deferred.userChoice; }catch(e){} deferred = null; return; }
     $("installTipText").textContent = isSafari
       ? "In Safari, open the File menu and choose Add to Dock. The app then opens in its own window."
-      : "In Chrome or Edge, click the install icon at the right end of the address bar, or open the browser menu and choose Install Sheet Source Downloader.";
+      : "In Chrome or Edge, click the install icon at the right end of the address bar, or open the browser menu and choose Install Source Grab.";
     $("installTip").hidden = false;
   }
   $("installBtn").onclick = install; $("installBtn2").onclick = install;

@@ -1,7 +1,7 @@
 {
-  "name": "Sheet Source Downloader",
-  "short_name": "Sheet Source",
-  "description": "Pick rows from a Google Sheet and download the linked videos.",
+  "name": "Source Grab",
+  "short_name": "Source Grab",
+  "description": "Paste a link or load a sheet, and get the original video, photo or file.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

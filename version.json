@@ -1,8 +1,10 @@
 {
-  "version": "2.10.1",
-  "title": "Instagram photos with the SSD Helper",
+  "version": "2.13.0",
+  "title": "Source Grab: pick a part, quick walkthrough, self-updating helper",
   "notes": [
-    "SSD Helper 1.0.2 saves Instagram photo posts and every slide of a carousel, not only videos",
-    "Already have the helper? The app shows a link to update it: download it and open it once"
+    "New name: Sheet Source Downloader is now Source Grab (same link)",
+    "✂ Pick a part: preview with two markers, download only that part (with the SSD Helper)",
+    "Quick walkthrough video for setting up the helper, for Mac and Windows",
+    "SSD Helper 1.0.4 updates itself from now on: one last manual update, then never again"
   ]
 }
