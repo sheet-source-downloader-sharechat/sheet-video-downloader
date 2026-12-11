@@ -1,9 +1,8 @@
 {
-  "version": "2.10.0",
-  "title": "Optional SSD Helper for YouTube and other sites",
+  "version": "2.10.1",
+  "title": "Instagram photos with the SSD Helper",
   "notes": [
-    "Everyone: paste a link, click Download. Drive, direct files and ShareChat work in the browser as before",
-    "YouTube and Vimeo links show their title and thumbnail",
-    "Need YouTube, Instagram or other sites? Install the optional SSD Helper once (Any link → Use SSD Helper) and those links download on your computer"
+    "SSD Helper 1.0.2 saves Instagram photo posts and every slide of a carousel, not only videos",
+    "Already have the helper? The app shows a link to update it: download it and open it once"
   ]
 }

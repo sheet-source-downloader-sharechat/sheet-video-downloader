@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
 <link rel="apple-touch-icon" href="icon-192.png">
-<script>window.APP_VERSION = "2.10.0";</script>
+<script>window.APP_VERSION = "2.10.1";</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -708,7 +708,7 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
         </ol>
         <div class="al-bar"><button class="ghost" id="hlpCheck">Check for helper</button><span class="hint" id="hlpMsg"></span></div>
       </details>
-      <span class="hint">Works with Google Drive files (your own Google access), direct links to a file (.mp4, .mov, .jpg, .png, .gif, .pdf…) and ShareChat posts. YouTube, Instagram and other sites can't be downloaded here: paste a Drive or direct link to the original video instead.</span>
+      <span class="hint" id="alHint">Works with Google Drive files (your own Google access), direct links to a file (.mp4, .mov, .jpg, .png, .gif, .pdf…) and ShareChat posts. YouTube, Instagram and other sites can't be downloaded here: paste a Drive or direct link to the original video instead.</span>
     </section>
 
     <section class="step">
@@ -1678,9 +1678,15 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
       starting: "SSD Helper is setting up its download tools (first start only, a minute or two).",
       ready: "Found it ✓ YouTube, Instagram and other links now download on this computer."
     };
+    const HLP_LATEST = "1.0.2";   // 1.0.2 adds Instagram photo and carousel posts
+    const older = (a, b) => { const x = String(a||"0").split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < 3; i++){ if ((x[i]||0) !== (y[i]||0)) return (x[i]||0) < (y[i]||0); } return false; };
     function hlpChanged(){
       const st = $("hlpState");
-      if (hlpS === "ready"){ st.hidden = false; st.className = "hint ok"; st.textContent = "SSD Helper ready · YouTube and other sites download to Downloads › Any link"; $("hlpBox").hidden = true; }
+      $("alHint").textContent = hlpReady()
+        ? "Works with Google Drive files, direct links to a file, ShareChat posts, and, with the SSD Helper on this computer, YouTube, Instagram (videos and photos) and other sites."
+        : "Works with Google Drive files (your own Google access), direct links to a file (.mp4, .mov, .jpg, .png, .gif, .pdf…) and ShareChat posts. YouTube, Instagram and other sites can't be downloaded here: paste a Drive or direct link to the original video instead.";
+      if (hlpS === "ready" && hlp && older(hlp.helper, HLP_LATEST)){ st.hidden = false; st.className = "hint warn"; st.innerHTML = ""; st.append("SSD Helper " + hlp.helper + " is ready, but a newer version can also save Instagram photos. ", Object.assign(document.createElement("a"), { href: /Win/i.test(navigator.userAgent) ? "helper/SSD-Helper-Windows.zip" : "helper/SSD-Helper-Mac.zip", textContent: "Download the update" }), " and open it once; it replaces the old one."); $("hlpBox").hidden = true; }
+      else if (hlpS === "ready"){ st.hidden = false; st.className = "hint ok"; st.textContent = "SSD Helper ready · YouTube, Instagram and other sites download to Downloads › Any link"; $("hlpBox").hidden = true; }
       else if (hlpS === "starting"){ st.hidden = false; st.className = "hint warn"; st.textContent = "SSD Helper starting: " + ((hlp && hlp.setup) || "setting up…"); }
       else if (hlpS === "blocked"){ st.hidden = false; st.className = "hint warn"; st.textContent = "SSD Helper blocked by Chrome · allow local network access"; }
       else st.hidden = true;
