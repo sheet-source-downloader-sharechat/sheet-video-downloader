@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
 <link rel="apple-touch-icon" href="icon-192.png">
-<script>window.APP_VERSION = "2.13.0";</script>
+<script>window.APP_VERSION = "2.13.1";</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -792,7 +792,7 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
       </div>
       <div class="al-bar">
         <button class="primary" id="alGo">Download all</button>
-        <label class="autosort" id="pickWrap" title="Shows a preview with two markers so you download only the part you need (YouTube and other sites, with the SSD Helper)"><input type="checkbox" id="alPick"> ✂ Pick a part (preview)<span class="newtag" data-new>NEW</span></label>
+        <label class="autosort" id="pickWrap" title="Shows a preview with two markers so you download only the part you need (YouTube and other sites, with the SSD Helper)"><input type="checkbox" id="alPick" autocomplete="off"> ✂ Pick a part (preview)<span class="newtag" data-new>NEW</span></label>
         <label class="autosort"><input type="checkbox" id="alFolders"> Save into folders (Any link › Videos, Images…)</label>
         <label class="autosort"><input type="checkbox" id="alSkip" checked> Skip links I've already downloaded</label>
       </div>
@@ -1890,7 +1890,7 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
       if (!r.ok || !j.id) throw new Error(j.error || ("Helper error " + r.status));
       const s = await pollJob({ every:1500, stallMs:5*60000, maxMs:3*3600000,
         get: () => hfetch("/api/job/" + j.id, { signal: AbortSignal.timeout(8000) }),
-        onTick: s => { it.msg = s.status === "queued" ? "Waiting for the helper…" : "Downloading on this computer… " + Math.round((s.progress || 0) * 100) + "%" + (s.speed ? " · " + s.speed : "") + (s.eta ? " · " + s.eta + " left" : ""); draw(); } });
+        onTick: s => { it.msg = s.status === "queued" ? "Waiting for the helper…" : s.note ? s.note.charAt(0).toUpperCase() + s.note.slice(1) + "… " + Math.round((s.progress || 0) * 100) + "%" + (s.speed ? " · " + s.speed : "") : "Downloading on this computer… " + Math.round((s.progress || 0) * 100) + "%" + (s.speed ? " · " + s.speed : "") + (s.eta ? " · " + s.eta + " left" : ""); draw(); } });
       if (s.status === "error") throw new Error(s.error || "The helper couldn't download this link.");
       it.st = "ok"; it.jid = j.id; it.msg = "In Downloads › Any link · " + s.file + (s.size ? " · " + (s.size/1048576).toFixed(1) + " MB" : "");
     }
@@ -2194,9 +2194,8 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
     $("wtNext").onclick = () => { wtStop(); wtI = Math.min(WT[wtOS].length - 1, wtI + 1); wtRender(); };
     document.querySelectorAll("#wt .wt-seg button").forEach(b => b.onclick = () => { wtStop(); wtOS = b.dataset.os; wtI = 0; wtChain = false; wtRender(); });
     $("hlpBox").addEventListener("toggle", () => { if ($("hlpBox").open) wtRender(); else wtStop(); });
-    try{ $("alPick").checked = localStorage.getItem("svd.pick") === "1"; }catch(e){}
+    $("alPick").checked = false; try{ localStorage.removeItem("svd.pick"); }catch(e){}   // always starts unticked: ticking opens the preview
     $("alPick").onchange = () => {
-      try{ localStorage.setItem("svd.pick", $("alPick").checked ? "1" : "0"); }catch(e){}
       if (!$("alPick").checked){ $("pickBox").hidden = true; pickReset(); draw(); return; }
       if (!hlpReady()){ show($("alMsg"), "info", "Picking a part works with the SSD Helper (YouTube, Instagram and other sites). Click Use SSD Helper on a card to set it up."); draw(); return; }
       draw(); const first = alItems.find(i => viaHelperOk(i) && !i.st); if (first) openPick(first);

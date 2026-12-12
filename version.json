@@ -1,10 +1,9 @@
 {
-  "version": "2.13.0",
-  "title": "Source Grab: pick a part, quick walkthrough, self-updating helper",
+  "version": "2.13.1",
+  "title": "Picking a part of YouTube videos works again",
   "notes": [
-    "New name: Sheet Source Downloader is now Source Grab (same link)",
-    "✂ Pick a part: preview with two markers, download only that part (with the SSD Helper)",
-    "Quick walkthrough video for setting up the helper, for Mac and Windows",
-    "SSD Helper 1.0.4 updates itself from now on: one last manual update, then never again"
+    "When YouTube refuses to send only a part (\"ffmpeg exited with code 251\"), the SSD Helper now downloads the whole video and cuts the part on your computer",
+    "✂ Pick a part now always starts unticked; ticking it opens the preview straight away",
+    "Helper 1.0.5 installs itself: nothing to download"
   ]
 }
