@@ -1,9 +1,11 @@
 {
-  "version": "2.13.1",
-  "title": "Picking a part of YouTube videos works again",
+  "version": "2.13.3",
+  "title": "Faster downloads, and Stop really stops",
   "notes": [
-    "When YouTube refuses to send only a part (\"ffmpeg exited with code 251\"), the SSD Helper now downloads the whole video and cuts the part on your computer",
-    "✂ Pick a part now always starts unticked; ticking it opens the preview straight away",
-    "Helper 1.0.5 installs itself: nothing to download"
+    "The SSD Helper reads each YouTube/Instagram link once, as soon as you paste it, so Download and Pick a part start almost at once",
+    "Faster-starting download engine; parts of videos are cut with your Mac's video chip",
+    "Stop (on a card or Download all) now ends the download on your computer within about a second",
+    "The card says “Reading the page…” instead of sitting at 0%",
+    "Helper 1.0.6 installs itself: nothing to download"
   ]
 }

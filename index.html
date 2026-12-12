@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
 <link rel="apple-touch-icon" href="icon-192.png">
-<script>window.APP_VERSION = "2.13.1";</script>
+<script>window.APP_VERSION = "2.13.3";</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -1835,8 +1835,10 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
       }, 4200);
     }
     function wtStart(){ if (wtPlaying){ wtStop(); return; } if ($("wtPlay").textContent.includes("Replay")){ wtI = 0; wtChain = false; } wtPlaying = true; $("wtPlay").textContent = "❚❚ Pause"; wtRender(); wtTick(); }
+    const warmed = new Set();
+    function warmUp(){ if (!hlpReady()) return; alItems.forEach(i => { if (viaHelperOk(i) && !warmed.has(i.url)){ warmed.add(i.url); hfetch("/api/prefetch?url=" + encodeURIComponent(i.url)).catch(() => {}); } }); }
     function hlpChanged(){
-      const st = $("hlpState");
+      const st = $("hlpState"); warmUp();
       $("alHint").textContent = hlpReady()
         ? "Works with Google Drive files, direct links to a file, ShareChat posts, and, with the SSD Helper on this computer, YouTube, Instagram (videos and photos) and other sites."
         : "Works with Google Drive files (your own Google access), direct links to a file (.mp4, .mov, .jpg, .png, .gif, .pdf…) and ShareChat posts. YouTube, Instagram and other sites can't be downloaded here: paste a Drive or direct link to the original video instead.";
@@ -1877,6 +1879,8 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
         onTick(s);
       }
     }
+    // Stop: tells the helper to end this download (older helpers just stop being watched).
+    function stopItem(it){ it.stopReq = true; it.msg = "Stopping…"; draw(); if (it.job) hfetch("/api/cancel/" + it.job, { method:"POST", signal: AbortSignal.timeout(5000) }).catch(() => {}); }
     async function viaHelper(it){
       it.msg = "Checking for SSD Helper…"; draw();
       let st = await checkHelper(true);
@@ -1888,9 +1892,11 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
       const r = await hfetch("/api/job", { method:"POST", headers:{ "Content-Type":"text/plain" }, signal: AbortSignal.timeout(15000), body: JSON.stringify({ url: it.url, format: "video", start: it.start || "", end: it.end || "" }) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok || !j.id) throw new Error(j.error || ("Helper error " + r.status));
-      const s = await pollJob({ every:1500, stallMs:5*60000, maxMs:3*3600000,
+      it.job = j.id; if (it.stopReq){ stopItem(it); throw new Error("Stopped"); }
+      const s = await pollJob({ every:600, stallMs:5*60000, maxMs:3*3600000,
         get: () => hfetch("/api/job/" + j.id, { signal: AbortSignal.timeout(8000) }),
-        onTick: s => { it.msg = s.status === "queued" ? "Waiting for the helper…" : s.note ? s.note.charAt(0).toUpperCase() + s.note.slice(1) + "… " + Math.round((s.progress || 0) * 100) + "%" + (s.speed ? " · " + s.speed : "") : "Downloading on this computer… " + Math.round((s.progress || 0) * 100) + "%" + (s.speed ? " · " + s.speed : "") + (s.eta ? " · " + s.eta + " left" : ""); draw(); } });
+        onTick: s => { if (it.stopReq) throw new Error("Stopped");
+          it.msg = s.status === "queued" ? "Waiting for the helper…" : s.note === "reading the page" ? "Reading the page…" : s.note ? s.note.charAt(0).toUpperCase() + s.note.slice(1) + "… " + Math.round((s.progress || 0) * 100) + "%" + (s.speed ? " · " + s.speed : "") : "Downloading on this computer… " + Math.round((s.progress || 0) * 100) + "%" + (s.speed ? " · " + s.speed : "") + (s.eta ? " · " + s.eta + " left" : ""); draw(); } });
       if (s.status === "error") throw new Error(s.error || "The helper couldn't download this link.");
       it.st = "ok"; it.jid = j.id; it.msg = "In Downloads › Any link · " + s.file + (s.size ? " · " + (s.size/1048576).toFixed(1) + " MB" : "");
     }
@@ -1980,7 +1986,7 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
       const urls = [...new Set(((($("alIn").value) || "").match(/https?:\/\/[^\s"'<>]+/gi) || []).map(u => u.replace(/[),.;\]]+$/, "")))];
       const prev = new Map(alItems.map(i => [i.url, i]));
       alItems = urls.map(u => prev.get(u) || make(u, old));
-      draw(); save();
+      draw(); save(); if (typeof warmUp === "function") warmUp();
     }
 
     // ----- drawing -----
@@ -2025,7 +2031,8 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
         const act = el("div", "al-act"), [stTxt, stCls] = statusOf(it); act.appendChild(el("span", "al-st " + stCls, stTxt));
         if (viaHelperOk(it)){
           if (hlpReady() && $("alPick").checked && it.st !== "busy"){ const pk = el("button", "ghost", "✂ Pick part"); pk.disabled = alRunning; pk.onclick = () => openPick(it); act.appendChild(pk); }
-          if (hlpOk() || it.st){ const b = el("button", "ghost", it.st && it.st !== "busy" ? "Again" : (it.start || it.end ? "Download part" : "Download")); b.disabled = it.st === "busy" || alRunning; b.onclick = () => grab(it, null); act.appendChild(b); }
+          if (it.st === "busy"){ const sb = el("button", "ghost", it.stopReq ? "Stopping…" : "Stop"); sb.disabled = !!it.stopReq; sb.onclick = () => stopItem(it); act.appendChild(sb); }
+          else if (hlpOk() || it.st){ const b = el("button", "ghost", it.st && it.st !== "busy" ? "Again" : (it.start || it.end ? "Download part" : "Download")); b.disabled = it.st === "busy" || alRunning; b.onclick = () => grab(it, null); act.appendChild(b); }
           else { const b = el("button", "ghost", "Use SSD Helper"); b.title = "For people who installed the optional SSD Helper"; b.disabled = alRunning; b.onclick = () => grab(it, null); act.appendChild(b); }
           if (it.jid && hlpOk()){ const f = el("button", "ghost", "Show in folder"); f.onclick = () => hfetch("/api/reveal/" + it.jid).catch(() => {}); act.appendChild(f); }
         }
@@ -2074,11 +2081,12 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
         }
         else if (it.kind === "direct") await direct(it, root);
         else { it.st = ""; }
-      }catch(e){ it.st = "fail"; it.msg = (e && e.message) || "Didn't download"; }
+      }catch(e){ if (it.stopReq || (e && e.message === "Stopped")){ it.st = ""; it.msg = "Stopped"; } else { it.st = "fail"; it.msg = (e && e.message) || "Didn't download"; } }
+      it.stopReq = false; it.job = null;
       draw(); save();
     }
     $("alGo").onclick = async () => {
-      if (alRunning){ alStop = true; $("alGo").textContent = "Stopping…"; return; }
+      if (alRunning){ alStop = true; $("alGo").textContent = "Stopping…"; alItems.forEach(i => { if (i.st === "busy" && viaHelperOk(i)) stopItem(i); }); return; }
       const q = queue(); if (!q.length) return;
       const root = wantsFolder(q) ? await pick() : null;
       alRunning = true; alStop = false; draw();
