@@ -1,14 +1,14 @@
 {
-  "version": "1.0.6",
+  "version": "1.0.7",
   "assets": {
     "darwin": {
       "url": "https://sheet-source-downloader-sharechat.github.io/sheet-video-downloader/helper/SSD-Helper-Mac.zip",
-      "sha256": "6dd9e108268736700a9c4e1bbc27a4274b13e043d324344dc015433a22e6bf9f",
+      "sha256": "2d9413d52ede237ca9c2047f42bb2db7ebbe4372e79c51e1d8f8ea2c03f67a2a",
       "entry": "SSD Helper.app/Contents/MacOS/SSD Helper"
     },
     "windows": {
       "url": "https://sheet-source-downloader-sharechat.github.io/sheet-video-downloader/helper/SSD-Helper-Windows.zip",
-      "sha256": "1d1ecdf4d65ca7b8384aeafb401d62b7de1c4e24f9e3d7b60cc066b1d8fefff3",
+      "sha256": "63bf4dd786b1fa7994370656790e6fab7b1016d9a2f11d5d6b224a2e37bbcf84",
       "entry": "SSD Helper.exe"
     }
   }
