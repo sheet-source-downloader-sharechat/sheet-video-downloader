@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
 <link rel="apple-touch-icon" href="icon-192.png">
-<script>window.APP_VERSION = "2.13.3";</script>
+<script>window.APP_VERSION = "2.14.0";</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -729,6 +729,7 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
       <summary>How downloads work</summary>
       <ul>
         <li><b>Download selected</b> starts the ticked files one after another, about 4 seconds apart. The first time, Chrome asks to <i>download multiple files</i>. Click Allow. If you miss it, click the blocked-download icon at the right end of the address bar and choose Allow.</li>
+        <li>Big Drive files (over ~100 MB): Google asks “Download anyway?” for each one. With the optional SSD Helper on this computer they download by themselves, no clicks.</li>
         <li>Some didn't arrive? Rows marked <b>Didn't start</b> got a Google page instead of the file (no access, or Drive's download limit). <b>Tick failed</b> or <b>Tick not started</b> selects what's left; untick what you already have, tick the missing ones, and click <b>Download selected</b> again.</li>
         <li>In Chrome Settings → Downloads, turn off <i>Ask where to save each file</i>, or Chrome opens a save box for every file.</li>
         <li><b>Google Drive</b> files download with your Google login, so you need access to each file. Long videos download at your internet speed.</li>
@@ -1259,11 +1260,14 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
       tag.textContent = it.kind==="drive"?"Drive":it.kind==="direct"?"Direct link":it.kind==="sc"?"ShareChat":"Skipped";
       const info=document.createElement("span");
       info.textContent = it.kind==="skip" ? it.why + " · " + shortUrl(it.url) : it.kind==="sc" ? "Post "+it.id+(it.file ? " → "+it.file : "") + (scBlocked(it) ? " · " + SC_SKIP : "") : shortUrl(it.url);
+      if (it.hb && it.hb!=="old" && it.hmsg){ const m=document.createElement("span"); m.className=it.hb==="err"?"st-bad":"st-ok"; m.textContent=" · "+it.hmsg; info.appendChild(m); }
       if (it.kind==="sc" && it.msg){ const m=document.createElement("span"); m.className=it.ok?"st-ok":"st-bad"; m.textContent=" · "+it.msg; info.appendChild(m); }
       sub.append(tag,info); main.append(name,sub);
       const act=document.createElement("div"); act.className="act";
       if (it.done && it.kind!=="sc"){ const ok=document.createElement("span"); ok.className="ok";
-        if (it.fail){ ok.style.color="var(--bad)"; ok.textContent="Didn't start"; ok.title="Google showed a page instead of the file: no access, or Drive's download limit. Open it to see why, or tick it and try again later."; }
+        if (it.hb==="busy" || it.hb==="ok"){ ok.textContent = it.hb==="ok" ? "Saved by SSD Helper" : it.hstop ? "Stopping…" : "Big file · " + (it.hpct==null ? "starting" : it.hpct + "%"); ok.title = it.hb==="ok" ? "In your Downloads folder as “"+(it.hfile||"")+"”." : "Too big for Google to virus-scan, so SSD Helper is downloading it with this computer's Google login."; if (it.hb==="busy") ok.style.color="var(--warn)"; }
+        else if (it.hb==="err"){ ok.style.color="var(--bad)"; ok.textContent="Didn't start"; ok.title="SSD Helper couldn't get this file. Open it to see why, or tick it and try again."; }
+        else if (it.fail){ ok.style.color="var(--bad)"; ok.textContent= it.hb==="old" ? "Big file? Update SSD Helper" : "Didn't start"; ok.title="Google showed a page instead of the file: no access, or Drive's download limit. Open it to see why, or tick it and try again later."; }
         else if (it.prev && !it.sentAt){ ok.textContent = "Downloaded before"; ok.style.opacity = ".7"; ok.title = "This computer already downloaded this video. Tick it to get it again."; }
         else { ok.textContent = it.sentAt && Date.now()-it.sentAt < 20000 ? "Sending…" : "Sent to Chrome"; ok.title="Chrome has the download. Check Chrome's Downloads list (Cmd/Ctrl+Shift+J) for progress."; }
         act.appendChild(ok); }
@@ -1274,8 +1278,9 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
         act.appendChild(b);
       } else if (it.kind==="drive"||it.kind==="direct"){
         const a=document.createElement("a"); a.className="btn ghost"; a.href=it.href; a.target="_blank"; a.rel="noopener";
-        a.textContent=it.fail?"Open":it.done?"Again":"Download"; a.onclick=()=>{ it.done=true; it.fail=false; setTimeout(render,50); };
-        act.appendChild(a);
+        a.textContent=it.fail?"Open":it.done?"Again":"Download"; a.onclick=()=>{ it.done=true; it.fail=false; it.hb=""; setTimeout(render,50); };
+        if (it.hb==="busy"){ const sb=document.createElement("button"); sb.className="ghost"; sb.textContent=it.hstop?"Stopping…":"Stop"; sb.disabled=!!it.hstop; sb.onclick=()=>bigStop(it); act.appendChild(sb); }
+        else act.appendChild(a);
       }
       row.append(cbWrap,rn,main,act); list.appendChild(row);
     }
@@ -1294,7 +1299,7 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
     const selCount = dl.filter(i=>i.sel).length;
     if (!running){
       const scDone = items.filter(i=>i.kind==="sc"&&i.ok).length;
-      $("barLbl").textContent = dl.filter(i=>i.done&&!i.fail).length+" of "+dl.length+" sent"+(dl.some(i=>i.fail) ? " · "+dl.filter(i=>i.fail).length+" didn't start" : "")+(nSc ? " · ShareChat "+scDone+"/"+nSc+" saved" : "")+" · "+selCount+" selected";
+      $("barLbl").textContent = dl.filter(i=>i.done&&!i.fail).length+" of "+dl.length+" sent"+(bigBusy() ? " · "+bigBusy()+" big file"+(bigBusy()===1?"":"s")+" downloading with SSD Helper" : "")+(dl.some(i=>i.fail) ? " · "+dl.filter(i=>i.fail).length+" didn't start" : "")+(nSc ? " · ShareChat "+scDone+"/"+nSc+" saved" : "")+" · "+selCount+" selected";
       $("allBtn").textContent = "Download selected ("+selCount+")";
     }
     $("allBtn").disabled = !running && !selCount;
@@ -1302,6 +1307,23 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
     $("autoWrap").hidden = !("showDirectoryPicker" in window) || !(items.some(i=>i.tab) || nSc);
     scSummary();
   }
+
+  // Big Drive files: Google answers with "can't scan this file for viruses · Download anyway" instead of the file.
+  // If this computer runs SSD Helper 1.0.7+, it gets the file itself with this computer's Google login (no clicks); otherwise the row says Didn't start.
+  let rTimer = null; const renderSoon = () => { if (!rTimer) rTimer = setTimeout(() => { rTimer = null; render(); }, 700); };
+  async function bigViaHelper(it){
+    const H = window.__svdHelper; if (!H || it.kind !== "drive" || !it.id || it.hb === "busy") return;
+    if (!(await H.driveUsable())){ if (H.oldHelper()){ it.hb = "old"; render(); } return; }
+    it.fail = false; it.hb = "busy"; it.hstop = false; it.hjob = null; it.hpct = null; it.hmsg = "Big file · SSD Helper is getting it…"; render();
+    try{
+      const s = await H.driveBig(it.id, { onJob: id => { it.hjob = id; }, stopped: () => it.hstop, onTick: s => { it.hpct = s.status === "working" && s.progress ? Math.round(s.progress*100) : null; it.hmsg = "Big file · SSD Helper " + H.driveMsg(s); renderSoon(); } });
+      it.hb = "ok"; it.hmsg = "Big file · saved by SSD Helper" + (s.size ? " · " + (s.size/1048576).toFixed(0) + " MB" : ""); it.hfile = s.file; histAdd(it);
+    }catch(e){ it.hb = "err"; it.fail = true; it.hmsg = e.message === "Stopped" ? "Stopped" : e.message; histDel(it); }
+    render();
+    if (!running && !bigBusy()) window.dispatchEvent(new Event("svd-idle"));
+  }
+  const bigBusy = () => items.filter(i => i.hb === "busy").length;
+  function bigStop(it){ it.hstop = true; it.hmsg = "Stopping…"; if (it.hjob) window.__svdHelper.cancel(it.hjob); render(); }
 
   let running = false, stopReq = false;
   // timer in a worker: keeps the 4-second pace even when this tab is in the background (Chrome slows page timers to once a minute)
@@ -1335,9 +1357,9 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
       if (it.kind==="drive"){
         // A real download never fires "load"; a page (no access, Drive limit, sign-in) does, so that row is marked "Didn't start".
         // Frames are kept: removing one cancels a download that is still waiting for Google to answer.
-        const f=document.createElement("iframe"); it.fail=false; it.sentAt=Date.now();
+        const f=document.createElement("iframe"); it.fail=false; it.hb=""; it.sentAt=Date.now();
         // A frame left on about:blank (Chrome took the file, e.g. after a "Save as" box) is not a failure; only a Google page is.
-        f.onload=()=>{ let blank=false; try{ blank = !!f.contentDocument && /^about:blank/.test(f.contentWindow.location.href); }catch(e){} if (blank) return; it.fail=true; histDel(it); f.remove(); render(); };
+        f.onload=()=>{ let blank=false; try{ blank = !!f.contentDocument && /^about:blank/.test(f.contentWindow.location.href); }catch(e){} if (blank) return; it.fail=true; histDel(it); f.remove(); render(); bigViaHelper(it); };
         histAdd(it); it.prev=false;
         f.src=it.href; frames.appendChild(f);
         setTimeout(render, 21000);
@@ -1351,10 +1373,12 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
     running=false; document.title = baseTitle; render();
     const nf = dlable().filter(i=>i.fail).length, left = dlable().filter(i=>!i.done).length, nsk = skippedRows().length;
     if (nf && nsk) setTimeout(() => { const m = $("msg2"); if (m && !m.hidden) m.textContent += " " + nsk + " row" + (nsk===1?"":"s") + " skipped (see the skipped list for why)."; }, 0);
+    const nb = bigBusy(), bigTxt = nb ? " " + nb + " big file" + (nb===1?" is":"s are") + " still downloading with SSD Helper: keep this tab open." : "";
+    if (nb) setTimeout(() => { const m = $("msg2"); if (m && !m.hidden && !m.textContent.includes("SSD Helper")) m.textContent += bigTxt; }, 0);
     if (!nf && !stopReq) show($("msg2"), "info", "Done: " + dlable().filter(i=>i.done&&!i.fail).length + " sent to Chrome" + (nsk ? ", " + nsk + " row" + (nsk===1?"":"s") + " skipped (see the skipped list for why)." : "."));
     if (nf || stopReq) show($("msg2"), nf ? "warn" : "info", (stopReq ? "Stopped. " : "")+(nf ? nf+" file"+(nf===1?"":"s")+" didn't start (no access, or Google's download limit). Wait a few minutes, click Tick failed, then Download selected. " : "")+(left ? left+" not started yet: click Tick not started, then Download selected." : ""));
     stopReq = false;
-    window.dispatchEvent(new Event("svd-idle"));
+    if (!bigBusy()) window.dispatchEvent(new Event("svd-idle"));
   });
 
 
@@ -1873,6 +1897,7 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
         catch(e){ if (/lost this download/.test(e.message)) throw e; if (++misses >= 5) throw new Error("The helper stopped answering. Open SSD Helper again, then click Again."); continue; }
         if (s.status === "error" || s.status === "done") return s;
         const mark = s.status + "|" + (s.progress || 0);
+        if (s.status === "queued") lastChange = Date.now();   // waiting its turn behind other downloads is not a stall
         if (mark !== last){ last = mark; lastChange = Date.now(); }
         if (Date.now() - lastChange > stallMs) throw new Error("The helper made no progress for " + Math.round(stallMs/60000) + " minutes. Click Again.");
         if (Date.now() - t0 > maxMs) throw new Error("The helper took too long. Click Again.");
@@ -1881,6 +1906,38 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
     }
     // Stop: tells the helper to end this download (older helpers just stop being watched).
     function stopItem(it){ it.stopReq = true; it.msg = "Stopping…"; draw(); if (it.job) hfetch("/api/cancel/" + it.job, { method:"POST", signal: AbortSignal.timeout(5000) }).catch(() => {}); }
+    // Big Drive files (over ~100 MB): Google shows "can't scan this file for viruses" instead of the file. SSD Helper 1.0.7+
+    // follows "Download anyway" itself with this computer's Google login and saves the file to Downloads under its own name.
+    // Only used when this browser already uses the helper: interns without it never get a prompt.
+    const DRIVE_MIN = "1.0.7";
+    async function driveUsable(){
+      if (hlpS === "unknown" && !hlpWanted()) return false;
+      const st = await checkHelper(false);
+      return st === "ready" && !!hlp && !older(hlp.helper, DRIVE_MIN);
+    }
+    async function driveBig(id, { onJob, onTick, stopped }){
+      const r = await hfetch("/api/drive", { method:"POST", headers:{ "Content-Type":"text/plain" }, signal: AbortSignal.timeout(15000), body: JSON.stringify({ id }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.id) throw new Error(j.detail || j.error || ("Helper error " + r.status));
+      onJob && onJob(j.id);
+      if (stopped && stopped()){ hfetch("/api/cancel/" + j.id, { method:"POST" }).catch(() => {}); throw new Error("Stopped"); }
+      const s = await pollJob({ every:800, stallMs:5*60000, maxMs:12*3600000,
+        get: () => hfetch("/api/job/" + j.id, { signal: AbortSignal.timeout(8000) }),
+        onTick: s => { if (stopped && stopped()) throw new Error("Stopped"); onTick && onTick(s); } });
+      if (s.status === "error") throw new Error(s.error || "The helper couldn't download this Drive file.");
+      return s;
+    }
+    const driveMsg = s => s.status === "queued" ? "waiting for its turn…" : s.note && !s.progress ? s.note : Math.round((s.progress || 0) * 100) + "%" + (s.speed ? " · " + s.speed : "") + (s.eta ? " · " + s.eta + " left" : "");
+    window.__svdHelper = { driveUsable, driveBig, driveMsg, oldHelper: () => hlpReady() && !!hlp && older(hlp.helper, DRIVE_MIN),
+      cancel: job => hfetch("/api/cancel/" + job, { method:"POST", signal: AbortSignal.timeout(5000) }).catch(() => {}) };
+    async function driveViaHelper(it){
+      it.st = "busy"; it.job = null; it.stopReq = false; it.msg = "Big file · downloading with SSD Helper…"; draw();
+      try{
+        const s = await driveBig(it.id, { onJob: id => { it.job = id; }, stopped: () => it.stopReq, onTick: s => { it.msg = "Big file · SSD Helper " + driveMsg(s); draw(); } });
+        it.st = "ok"; it.msg = "Big file · in Downloads · " + s.file + (s.size ? " · " + (s.size/1048576).toFixed(0) + " MB" : ""); remember(it);
+      }catch(e){ it.st = "fail"; it.msg = e.message === "Stopped" ? "Stopped." : e.message; }
+      draw(); save();
+    }
     async function viaHelper(it){
       it.msg = "Checking for SSD Helper…"; draw();
       let st = await checkHelper(true);
@@ -2038,6 +2095,7 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
         }
         if (it.kind !== "skip"){
           if (it.st === "cors" || it.st === "fail"){ const a = el("a", "btn ghost", "Open"); a.href = it.url; a.target = "_blank"; a.rel = "noopener"; a.onclick = () => { if (it.st === "cors"){ it.st = "sent"; remember(it); setTimeout(draw, 50); } }; act.appendChild(a); }
+          if (it.st === "busy" && it.kind === "drive" && it.job){ const sb = el("button", "ghost", it.stopReq ? "Stopping…" : "Stop"); sb.disabled = !!it.stopReq; sb.onclick = () => stopItem(it); act.appendChild(sb); }
           if (it.kind === "direct" && it.type === "video"){ const c = el("button", "ghost", "✂ Cut"); c.title = "Open this video in the cutter below"; c.onclick = () => cutFromUrl(it); act.appendChild(c); }
           const b = el("button", "ghost", it.st && it.st !== "busy" ? "Again" : "Download"); b.disabled = it.st === "busy" || alRunning; b.onclick = async () => { let root = null; if (wantsFolder([it])) root = await pick(); await grab(it, root); }; act.appendChild(b);
         }
@@ -2054,7 +2112,9 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
     function viaFrame(it, src){
       const f = document.createElement("iframe");
       f.onload = () => { let blank = false; try{ blank = !!f.contentDocument && /^about:blank/.test(f.contentWindow.location.href); }catch(e){} if (blank) return;
-        it.st = "fail"; it.msg = "The site showed a page instead of the file (no access, or a download limit). Click Open to see why."; forget(it); f.remove(); draw(); save(); };
+        it.st = "fail"; it.msg = "The site showed a page instead of the file (no access, or a download limit). Click Open to see why."; forget(it); f.remove();
+        if (it.kind === "drive" && it.id) driveUsable().then(ok => { if (ok) driveViaHelper(it); else if (window.__svdHelper.oldHelper()){ it.msg = "Big Drive file: click Open, then Download anyway. Update SSD Helper and it does this by itself."; draw(); } });
+        draw(); save(); };
       f.src = src; $("frames").appendChild(f); it.st = "sent"; remember(it);
     }
     async function direct(it, root){
@@ -2086,7 +2146,7 @@ input,select,.drop,.ghost,.chip{background:color-mix(in srgb,var(--surface) 88%,
       draw(); save();
     }
     $("alGo").onclick = async () => {
-      if (alRunning){ alStop = true; $("alGo").textContent = "Stopping…"; alItems.forEach(i => { if (i.st === "busy" && viaHelperOk(i)) stopItem(i); }); return; }
+      if (alRunning){ alStop = true; $("alGo").textContent = "Stopping…"; alItems.forEach(i => { if (i.st === "busy" && (viaHelperOk(i) || (i.kind === "drive" && i.job))) stopItem(i); }); return; }
       const q = queue(); if (!q.length) return;
       const root = wantsFolder(q) ? await pick() : null;
       alRunning = true; alStop = false; draw();

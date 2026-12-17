@@ -1,11 +1,11 @@
 {
-  "version": "2.13.3",
-  "title": "Faster downloads, and Stop really stops",
+  "version": "2.14.0",
+  "title": "Big Drive files download by themselves",
   "notes": [
-    "The SSD Helper reads each YouTube/Instagram link once, as soon as you paste it, so Download and Pick a part start almost at once",
-    "Faster-starting download engine; parts of videos are cut with your Mac's video chip",
-    "Stop (on a card or Download all) now ends the download on your computer within about a second",
-    "The card says “Reading the page…” instead of sitting at 0%",
-    "Helper 1.0.6 installs itself: nothing to download"
+    "Drive files over ~100 MB used to stop at Google's “can't scan this file for viruses” page and needed a click each",
+    "With SSD Helper 1.0.7 on your computer, those files now download on their own, with your Google login, into Downloads under their normal names (Auto-sort still works)",
+    "Live progress and a Stop button on each big file; files you can't open are listed with the reason",
+    "Mac: the first time, your Mac asks once about “Chrome Safe Storage”: enter your Mac password and choose Always Allow",
+    "Helper 1.0.7 installs itself: click Update now in the Any link tab"
   ]
 }
